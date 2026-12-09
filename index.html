@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stitch &amp; Sons: Idle Tailor (prototype)</title>
+<meta name="claude:search" content="A playable idle clicker prototype about running a tailor shop. Click to sew stitches into garments that sell for coins, hire apprentices and machines that sew automatically, learn new patterns and buy upgrades. Progress saves and earns offline. Warm paper-toned layout with three panels.">
+<style>
+  :root{--bg:#f6efe4;--panel:#fffaf2;--ink:#3b2a1e;--muted:#8a7464;--accent:#a8432f;--accent2:#2f6f6a;--line:#e3d5c2;--good:#3d7a3a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Georgia,"Times New Roman",serif;background:var(--bg);color:var(--ink)}
+  header{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-bottom:2px dashed var(--line)}
+  header h1{font-size:22px;margin:0}
+  header .small{font-size:12px;color:var(--muted)}
+  .wrap{display:grid;grid-template-columns:1fr 1.1fr 1.1fr;gap:16px;padding:16px 20px;max-width:1200px;margin:auto}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .panel h2{font-size:16px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .coins{font-size:34px;font-weight:bold}
+  .rate{color:var(--muted);font-size:14px;margin-bottom:12px}
+  #sewBtn{width:100%;padding:22px 10px;font-size:22px;font-family:inherit;border:none;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 4px 0 #7a2f20;user-select:none}
+  #sewBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #7a2f20}
+  .bar{height:14px;background:#efe3d2;border-radius:7px;overflow:hidden;margin:10px 0 4px}
+  .bar>div{height:100%;background:repeating-linear-gradient(90deg,var(--accent2) 0 8px,#3f8a84 8px 12px);width:0%}
+  .garment{display:flex;justify-content:space-between;font-size:14px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#fff}
+  .row .info{flex:1}
+  .row .name{font-weight:bold}
+  .row .desc{font-size:12px;color:var(--muted)}
+  .row .owned{font-size:20px;font-weight:bold;min-width:34px;text-align:center;color:var(--accent2)}
+  button.buy{font-family:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--accent2);background:var(--accent2);color:#fff;cursor:pointer;min-width:92px}
+  button.buy:disabled{background:#d8ccbd;border-color:#d8ccbd;color:#8a7464;cursor:not-allowed}
+  .row.locked{opacity:.45}
+  .row.active{outline:2px solid var(--accent)}
+  .stats{font-size:13px;color:var(--muted);line-height:1.6}
+  .pop{position:fixed;inset:0;background:rgba(40,25,15,.45);display:none;align-items:center;justify-content:center}
+  .pop .card{background:var(--panel);padding:24px;border-radius:12px;max-width:340px;text-align:center}
+  .float{position:absolute;pointer-events:none;color:var(--good);font-weight:bold;animation:up .8s ease-out forwards}
+  @keyframes up{to{transform:translateY(-40px);opacity:0}}
+  .tiny{font-size:11px;color:var(--muted)}
+  a.reset{color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>🧵 Stitch &amp; Sons</h1><div class="small">An idle tailor shop · prototype v0.1</div></div>
+  <div class="small">Saves automatically · <a class="reset" id="resetBtn">reset save</a></div>
+</header>
+
+<div class="wrap">
+  <section class="panel">
+    <h2>Workbench</h2>
+    <div class="coins" id="coins">0</div>
+    <div class="rate" id="rate">0 coins/sec</div>
+    <button id="sewBtn">✂️ Sew a stitch</button>
+    <div class="bar"><div id="prog"></div></div>
+    <div class="garment"><span id="gName">Handkerchief</span><span id="gProg">0 / 10 stitches</span></div>
+    <p class="tiny">Each finished garment sells automatically. Your assistants sew whatever pattern is on the bench.</p>
+    <h2 style="margin-top:16px">Patterns</h2>
+    <div id="patterns"></div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Hire help</h2>
+    <div id="helpers"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Upgrades</h2>
+    <div id="upgrades"></div>
+  </section>
+</div>
+
+<div class="pop" id="offline"><div class="card">
+  <h3>Welcome back!</h3>
+  <p id="offlineText"></p>
+  <button class="buy" id="offlineOk">Collect</button>
+</div></div>
+
+<script>
+// ============================================================
+// DATA: plain tables so they port straight into Godot (.tres / JSON)
+// ============================================================
+const PATTERNS = [
+  // stitches to finish one garment, sale price, cost to learn. Coins per stitch rises with each pattern.
+  {id:"hanky",   name:"Handkerchief",     stitches:4,    price:1,     learn:0},
+  {id:"scarf",   name:"Scarf",            stitches:20,   price:8,     learn:100},
+  {id:"shirt",   name:"Shirt",            stitches:60,   price:40,    learn:1500},
+  {id:"trousers",name:"Trousers",         stitches:200,  price:250,   learn:25000},
+  {id:"waist",   name:"Waistcoat",        stitches:600,  price:1500,  learn:400000},
+  {id:"suit",    name:"Three-piece Suit", stitches:2000, price:10000, learn:6e6},
+  {id:"gown",    name:"Ball Gown",        stitches:6000, price:60000, learn:1e8},
+];
+const HELPERS = [
+  // stitches per second each, base cost; cost grows 15% per hire
+  {id:"apprentice", name:"Apprentice",     sps:0.5,  cost:10,     desc:"Keen, slow, drops pins."},
+  {id:"seamstress", name:"Seamstress",     sps:4,    cost:120,    desc:"Steady hands, steady stitches."},
+  {id:"treadle",    name:"Treadle Machine",sps:20,   cost:1100,   desc:"Pedal-powered and noisy."},
+  {id:"tailor",     name:"Master Tailor",  sps:90,   cost:12000,  desc:"Measures twice, cuts once."},
+  {id:"electric",   name:"Electric Machine",sps:400, cost:130000, desc:"The future is humming."},
+  {id:"workshop",   name:"Back Workshop",  sps:2000, cost:1.4e6,  desc:"A whole room of workers."},
+];
+const COST_GROWTH = 1.15;
+const UPGRADES = [
+  // type: click = multiply stitches per click; helper = multiply one helper's output; price = multiply sale prices; clickPct = clicks also add % of auto sps
+  {id:"needle1", name:"Sharp Needle",    cost:50,     type:"click",  mult:2, desc:"Clicks sew 2× stitches."},
+  {id:"thimble", name:"Brass Thimble",   cost:500,    type:"click",  mult:2, desc:"Clicks sew 2× stitches again."},
+  {id:"appr2",   name:"Apprentice Aprons",cost:300,   type:"helper", target:"apprentice", mult:2, desc:"Apprentices sew 2× faster.", need:{apprentice:5}},
+  {id:"seam2",   name:"Good Scissors",   cost:2500,   type:"helper", target:"seamstress", mult:2, desc:"Seamstresses sew 2× faster.", need:{seamstress:5}},
+  {id:"sign",    name:"Painted Shop Sign",cost:4000,  type:"price",  mult:1.5, desc:"Garments sell for 1.5× more."},
+  {id:"tread2",  name:"Oiled Treadles",  cost:20000,  type:"helper", target:"treadle", mult:2, desc:"Treadle Machines 2× faster.", need:{treadle:5}},
+  {id:"focus",   name:"Tailor's Focus",  cost:30000,  type:"clickPct", pct:0.05, desc:"Each click also adds 5% of your auto stitches/sec."},
+  {id:"silk",    name:"Silk Thread",     cost:150000, type:"price",  mult:2, desc:"Garments sell for 2× more."},
+  {id:"tailor2", name:"Chalk & Tape",    cost:250000, type:"helper", target:"tailor", mult:2, desc:"Master Tailors 2× faster.", need:{tailor:5}},
+  {id:"window",  name:"Display Window",  cost:2e6,    type:"price",  mult:2, desc:"Garments sell for 2× more."},
+  {id:"elec2",   name:"Better Wiring",   cost:3e6,    type:"helper", target:"electric", mult:2, desc:"Electric Machines 2× faster.", need:{electric:5}},
+];
+const OFFLINE_CAP_HOURS = 8;
+const OFFLINE_RATE = 0.5; // offline earns 50% of live rate (common idle-game choice; tune later)
+
+// ============================================================
+// STATE
+// ============================================================
+const SAVE_KEY = "tailorIdleSave_v1";
+function freshState(){
+  return {coins:0, totalEarned:0, totalGarments:0, clicks:0, stitchProgress:0,
+          pattern:"hanky", learned:{hanky:true}, helpers:{}, upgrades:{}, lastSeen:Date.now()};
+}
+let S = freshState();
+
+// ============================================================
+// DERIVED NUMBERS
+// ============================================================
+const pat = () => PATTERNS.find(p=>p.id===S.pattern);
+function helperCost(h){ return Math.ceil(h.cost * Math.pow(COST_GROWTH, S.helpers[h.id]||0)); }
+function helperMult(id){ let m=1; for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="helper"&&u.target===id) m*=u.mult; return m; }
+function autoSps(){ let t=0; for(const h of HELPERS) t+=(S.helpers[h.id]||0)*h.sps*helperMult(h.id); return t; }
+function clickStitches(){
+  let c=1, pct=0;
+  for(const u of UPGRADES) if(S.upgrades[u.id]){ if(u.type==="click") c*=u.mult; if(u.type==="clickPct") pct+=u.pct; }
+  return c + autoSps()*pct;
+}
+function priceMult(){ let m=1; for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="price") m*=u.mult; return m; }
+function coinsPerStitch(){ const p=pat(); return p.price*priceMult()/p.stitches; }
+function coinsPerSec(){ return autoSps()*coinsPerStitch(); }
+
+// ============================================================
+// ACTIONS
+// ============================================================
+function addStitches(n){
+  const p=pat();
+  S.stitchProgress += n;
+  if(S.stitchProgress >= p.stitches){
+    const done = Math.floor(S.stitchProgress / p.stitches);
+    S.stitchProgress -= done*p.stitches;
+    const earned = done*p.price*priceMult();
+    S.coins += earned; S.totalEarned += earned; S.totalGarments += done;
+    return earned;
+  }
+  return 0;
+}
+function sew(ev){
+  S.clicks++;
+  const earned = addStitches(clickStitches());
+  if(earned>0) floatText("+"+fmt(earned), ev);
+  render();
+}
+function hire(id){
+  const h=HELPERS.find(x=>x.id===id), c=helperCost(h);
+  if(S.coins<c) return;
+  S.coins-=c; S.helpers[id]=(S.helpers[id]||0)+1; render(true);
+}
+function buyUpgrade(id){
+  const u=UPGRADES.find(x=>x.id===id);
+  if(S.upgrades[id]||S.coins<u.cost||!upgradeVisible(u)) return;
+  S.coins-=u.cost; S.upgrades[id]=true; render(true);
+}
+function patternAction(id){
+  const p=PATTERNS.find(x=>x.id===id);
+  if(S.learned[id]){ if(S.pattern!==id){ S.pattern=id; S.stitchProgress=0; } }
+  else if(S.coins>=p.learn){ S.coins-=p.learn; S.learned[id]=true; S.pattern=id; S.stitchProgress=0; }
+  render(true);
+}
+function upgradeVisible(u){
+  if(!u.need) return true;
+  return Object.entries(u.need).every(([k,v])=>(S.helpers[k]||0)>=v);
+}
+
+// ============================================================
+// OFFLINE PROGRESS
+// ============================================================
+function applyOffline(){
+  const secs = Math.min((Date.now()-S.lastSeen)/1000, OFFLINE_CAP_HOURS*3600);
+  if(secs<30 || autoSps()<=0) return;
+  const before=S.coins;
+  addStitches(autoSps()*secs*OFFLINE_RATE);
+  const gained=S.coins-before;
+  if(gained<=0) return;
+  const h=Math.floor(secs/3600), m=Math.floor(secs%3600/60);
+  document.getElementById("offlineText").textContent =
+    `Your staff kept sewing for ${h?h+"h ":""}${m}m while you were away and earned ${fmt(gained)} coins.`;
+  document.getElementById("offline").style.display="flex";
+}
+
+// ============================================================
+// SAVE / LOAD
+// ============================================================
+function save(){ S.lastSeen=Date.now(); try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){} }
+function load(){
+  try{ const raw=localStorage.getItem(SAVE_KEY); if(raw) S=Object.assign(freshState(),JSON.parse(raw)); }catch(e){}
+}
+
+// ============================================================
+// UI
+// ============================================================
+function fmt(n){
+  if(n<1000) return (Math.round(n*10)/10).toLocaleString();
+  const u=["K","M","B","T","Qa","Qi"]; let i=-1;
+  while(n>=1000&&i<u.length-1){n/=1000;i++;}
+  return n.toFixed(n<10?2:n<100?1:0)+u[i];
+}
+function floatText(t,ev){
+  const el=document.createElement("div"); el.className="float"; el.textContent=t;
+  const r=document.getElementById("sewBtn").getBoundingClientRect();
+  el.style.left=((ev&&ev.clientX)||r.left+r.width/2)+"px";
+  el.style.top=(((ev&&ev.clientY)||r.top)+window.scrollY-10)+"px";
+  document.body.appendChild(el); setTimeout(()=>el.remove(),800);
+}
+let built=false;
+function buildLists(){
+  document.getElementById("patterns").innerHTML = PATTERNS.map(p=>`
+    <div class="row" id="p_${p.id}"><div class="info"><div class="name">${p.name}</div>
+    <div class="desc">${p.stitches} stitches · sells for ${fmt(p.price)}</div></div>
+    <button class="buy" onclick="patternAction('${p.id}')"></button></div>`).join("");
+  document.getElementById("helpers").innerHTML = HELPERS.map(h=>`
+    <div class="row" id="h_${h.id}"><div class="owned">0</div><div class="info"><div class="name">${h.name}</div>
+    <div class="desc">${h.desc}<br><span class="sps"></span></div></div>
+    <button class="buy" onclick="hire('${h.id}')"></button></div>`).join("");
+  document.getElementById("upgrades").innerHTML = UPGRADES.map(u=>`
+    <div class="row" id="u_${u.id}"><div class="info"><div class="name">${u.name}</div>
+    <div class="desc">${u.desc}</div></div>
+    <button class="buy" onclick="buyUpgrade('${u.id}')"></button></div>`).join("");
+  built=true;
+}
+function render(){
+  if(!built) buildLists();
+  const p=pat();
+  document.getElementById("coins").textContent=fmt(Math.floor(S.coins))+" 🪙";
+  document.getElementById("rate").textContent=`${fmt(coinsPerSec())} coins/sec · ${fmt(clickStitches())} stitches/click`;
+  document.getElementById("prog").style.width=(100*S.stitchProgress/p.stitches)+"%";
+  document.getElementById("gName").textContent="Sewing: "+p.name;
+  document.getElementById("gProg").textContent=`${fmt(Math.floor(S.stitchProgress))} / ${fmt(p.stitches)} stitches`;
+  // patterns: show learned + next one to learn
+  let shownLocked=false;
+  for(const q of PATTERNS){
+    const row=document.getElementById("p_"+q.id), b=row.querySelector("button");
+    const learned=!!S.learned[q.id];
+    row.style.display = learned||!shownLocked ? "" : "none";
+    if(!learned) shownLocked=true;
+    row.classList.toggle("active", q.id===S.pattern);
+    if(learned){ b.textContent = q.id===S.pattern?"On bench":"Switch"; b.disabled = q.id===S.pattern; }
+    else { b.textContent="Learn "+fmt(q.learn); b.disabled=S.coins<q.learn; }
+  }
+  // helpers: show owned + next two
+  let lockedShown=0;
+  for(const h of HELPERS){
+    const row=document.getElementById("h_"+h.id), n=S.helpers[h.id]||0, c=helperCost(h);
+    const visible = n>0 || S.totalEarned>=h.cost*0.5 || lockedShown<1;
+    if(n===0 && !(S.totalEarned>=h.cost*0.5)) lockedShown++;
+    row.style.display=visible?"":"none";
+    row.querySelector(".owned").textContent=n;
+    row.querySelector(".sps").textContent=`${fmt(h.sps*helperMult(h.id))} stitches/sec each`;
+    const b=row.querySelector("button"); b.textContent="Hire "+fmt(c); b.disabled=S.coins<c;
+  }
+  for(const u of UPGRADES){
+    const row=document.getElementById("u_"+u.id), b=row.querySelector("button");
+    const vis=upgradeVisible(u) && (S.upgrades[u.id] || S.totalEarned>=u.cost*0.3);
+    row.style.display=vis?"":"none";
+    if(S.upgrades[u.id]){ b.textContent="Owned ✓"; b.disabled=true; }
+    else { b.textContent="Buy "+fmt(u.cost); b.disabled=S.coins<u.cost; }
+  }
+  document.getElementById("stats").innerHTML=`<br>Garments sold: ${fmt(S.totalGarments)}<br>Total earned: ${fmt(S.totalEarned)}<br>Clicks: ${fmt(S.clicks)}`;
+}
+
+// ============================================================
+// LOOP
+// ============================================================
+let last=performance.now();
+function tick(now){
+  const dt=Math.min((now-last)/1000,1); last=now;
+  addStitches(autoSps()*dt);
+  render();
+  requestAnimationFrame(tick);
+}
+document.getElementById("sewBtn").addEventListener("click",sew);
+document.addEventListener("keydown",e=>{ if(e.code==="Space"){ e.preventDefault(); } });
+document.getElementById("offlineOk").onclick=()=>document.getElementById("offline").style.display="none";
+document.getElementById("resetBtn").onclick=()=>{ localStorage.removeItem(SAVE_KEY); S=freshState(); render(); };
+setInterval(save,5000);
+window.addEventListener("beforeunload",save);
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); else { load(); applyOffline(); last=performance.now(); } });
+load(); render(); applyOffline();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+# Tailor Idle Game: Design Doc v0.1
+
+Dec 9, 2026 · @John
+
+## Overview
+
+You grow a one-room alterations stall into a famous fashion house by taking orders, sewing garments and hiring staff who keep sewing while you are away. It is a premium idle game for Steam, built in Godot, made by a solo developer. Anything marked **(guess)** is a placeholder for John to confirm or change.
+
+**Working title (guess):** *Thread & Thimble*. Other options: *Idle Tailor*, *Stitch Street*, *Sew Long*.
+
+**Pitch (guess):** "A cozy idle game where every number that goes up is a garment someone ordered."
+
+**Design pillars**
+
+1. **Cozy, not frantic.** No timers that punish you, no fail states. Offline progress is generous.
+2. **The shop grows where you can see it.** Every big upgrade changes the shop screen: a new machine, a new worker, a bigger window display.
+3. **Orders feel personal.** Customers have names, faces and small requests, so the loop reads as tailoring, not just a cookie clicker reskin.
+4. **Fair premium game.** One price, no ads, no energy, no paid boosts.
+
+**Target player (guess):** fans of cozy and idle games on Steam (the audience of games like *Melvor Idle*, *Unnamed Space Idle* and *Cozy Grove*), who play in short bursts and leave the game open on a second monitor.
+
+**Platform and scope:** Windows first, with Mac and Linux from the same Godot project and Steam Deck verified as a stretch goal. A 1.0 should hold about 15 to 25 hours of content to the third prestige layer (guess).
+
+## Core loop
+
+The player runs every step by hand at first, then hires staff who run each step automatically, so the game shifts from clicking to managing.
+
+_(The core loop diagram from the original doc is not included in this copy.)_
+
+**Active play (first 10 minutes):** a customer walks in with an order card ("Hem these trousers, 12 coins"). You click the cutting table, then hold the sewing machine to fill a stitch bar, then click Deliver. Early orders take 5 to 15 seconds each (guess).
+
+**Idle play:** each station (cutting table, sewing machine, pressing iron, counter) can get a worker. A staffed station repeats its step on its own. Once every station is staffed, orders flow through the shop with no clicks, and the player's job becomes choosing upgrades and which orders to accept.
+
+**Offline play:** when the game reopens, it credits the coins the shop would have earned while closed, shown on a "While you were away" receipt. Offline earnings run at 100% for the first 8 hours, then 50% up to a 24 hour cap (guess). Upgrades raise the cap. No real-time clock checks beyond that, since cheating a single-player game hurts no one.
+
+**Order board:** the counter shows 3 to 5 waiting orders. Each has a garment, a fabric, a deadline-free reward and sometimes a bonus request ("use silk", "add embroidery"). Picking which orders to take is the main active decision.
+
+## Customers and fabrics
+
+Customers decide what pays, and fabrics decide how much: a better fabric multiplies an order's value but costs coins up front. All tiers, numbers and names below are guesses.
+
+**Customer types**
+
+| Customer | Unlocks at | Typical order | Pay | Twist |
+| --- | --- | --- | --- | --- |
+| Neighbors | Start | Hems, patches, button repairs | Low | Fast, always available |
+| Office workers | Shop level 3 | Shirts, trousers, simple suits | Medium | Steady repeat orders |
+| Wedding parties | Shop level 8 | Dresses, tuxedos in batches of 4 to 8 | High | One big order, many garments |
+| Theater troupe | Shop level 12 | Costumes with odd requests | High | Asks for rare fabric or trims |
+| Celebrities | After first prestige | Couture gowns, red carpet suits | Very high | Boosts shop fame when delivered |
+| Royalty | Late game | Coronation robes | Huge | Rare event, one at a time |
+
+**Regulars:** about 20 named customers with a portrait and a one-line personality ("Mrs. Okafor only wears green"). Serving a regular raises their loyalty, which gives a small permanent tip bonus and unlocks a short story beat. This is the main source of charm and is cheap to build as text.
+
+**Fabric tiers**
+
+| Fabric | Value multiplier | Source |
+| --- | --- | --- |
+| Cotton | x1 | Always stocked |
+| Linen | x2 | Shop level 3 |
+| Wool | x4 | Shop level 6 |
+| Silk | x10 | Shop level 10 |
+| Velvet | x25 | First prestige |
+| Gold thread brocade | x100 | Second prestige |
+
+**Sourcing:** fabric is bought in bolts from a supplier screen and used up by orders. Later, a "fabric merchant" upgrade restocks automatically so idle play never stalls on an empty shelf. Trims (buttons, lace, embroidery) are an optional second resource that add a bonus percentage to any order.
+
+## Upgrades and progression
+
+Progress comes from four upgrade tracks, and each new shop level unlocks the next customer type or fabric so there is always a visible next goal.
+
+| Track | What you buy | Effect | Cost curve (guess) |
+| --- | --- | --- | --- |
+| Stations | Better cutting tables, sewing machines, irons | Each step takes less time | Cost x1.15 per level |
+| Staff | Apprentices, then journeymen, then master tailors | Automates a station; higher ranks work faster | Cost x1.5 per hire |
+| Shop | Bigger room, window display, second floor | More order slots, unlocks customers | Fixed milestones |
+| Craft skills | Pattern drafting, embroidery, fitting | Multipliers on specific garment types | Bought with Reputation, see Prestige |
+
+**Shop levels:** the shop levels up from total coins earned in the run, not coins in hand, so spending is never punished. Each level is a short celebration (new decor, a new customer at the door).
+
+**Milestones:** every 25 levels of a station doubles its speed, the classic idle hook that gives the player a target. Achievements map onto these milestones.
+
+**Pacing targets (guess):**
+
+1. First worker hired within 3 minutes.
+2. Every station automated within 20 minutes.
+3. First prestige available around 1.5 to 2 hours.
+4. Each later run reaches the previous run's peak in about half the time.
+
+These numbers will come from a balance spreadsheet and playtests; they are targets, not math yet.
+
+## Prestige
+
+Prestige is "opening a new boutique": you sell the current shop, start over in a new city, and keep **Reputation**, a permanent currency that makes every later run faster.
+
+**Layer 1: New Boutique (guess).** Available once a run has earned about 1 million coins. Reputation earned grows with the square root of lifetime coins, the usual formula that rewards longer runs without making them mandatory. Reputation buys Craft skills (see Upgrades) and each point also gives +2% to all earnings.
+
+**Layer 2: Fashion House (guess).** After several boutiques, you can merge them into a fashion house. This resets Reputation too and grants **Prestige Labels**, which unlock celebrities, velvet and seasonal collections. This is the layer that should land around 10 to 15 hours in.
+
+**Layer 3: Fashion Week (stretch).** A late-game seasonal event layer where you design a collection from your best garments and it is judged for a large permanent bonus. Cut this if scope gets tight.
+
+**Cities as flavor:** each new boutique opens in a different city (Milan, London, Tokyo, Paris, New York) with its own palette, music and one rule twist, such as "wool pays double" in London. The twist keeps runs from feeling identical at low cost.
+
+## Art style and audio
+
+The recommended look is a warm 2D side view of the shop interior, drawn as one cozy room that fills up as you upgrade. It is the easiest style for a solo developer to produce and the one that shows progress best.
+
+**Option A: cozy pixel art (recommended guess).** 2D pixel art at a low resolution, warm wood and fabric colors. Cheap to make or commission, reads well at small sizes, and pixel-art idle games sell well on Steam.
+
+**Option B: flat hand-drawn vector.** Clean shapes, soft pastel palette, like a children's picture book. Easier to scale to high resolutions; harder to keep consistent without an artist.
+
+**Option C: paper and fabric collage.** Everything looks cut from felt, paper and fabric swatches. The most distinctive on a Steam store page, but the most art work.
+
+**UI:** order cards look like paper tickets pinned to a corkboard; buttons look like sewing notions (buttons, spools, tags); numbers use a tape-measure motif.
+
+**Window mode:** a small "desk companion" mode that shrinks the game into a strip along the bottom of the screen, a feature cozy idle players ask for.
+
+**Audio:** lo-fi acoustic music, one track per city. Satisfying sounds for the sewing machine hum, scissors snip and a shop bell when customers arrive. Every sound gets a volume slider, since idle games run for hours.
+
+## Monetization and Steam fit
+
+Sell it once at about $4.99 to $9.99 (guess, $6.99 as a starting point), with no microtransactions, ads or paid speed-ups. Steam reviewers punish pay-to-skip in premium idle games, and a fair price is part of the pitch.
+
+**Steam costs:** a one-time $100 Steam Direct fee per game, recouped after $1,000 in sales, and Valve takes 30% of revenue ([Steam Direct fee explained](https://www.steampageanalyzer.com/blog/steam-direct-fee-explained)).
+
+**Launch plan (guess):**
+
+1. Steam page up early to collect wishlists, ideally 6 or more months before launch.
+2. A free demo that covers the first shop and stops at the first prestige, timed for a Steam Next Fest.
+3. Launch at full price with a 10 to 15% launch discount.
+
+**After launch:** optional cosmetic or content DLC at $1.99 to $3.99, such as a new city with its own customers and fabrics, or a soundtrack. Free updates for balance and quality of life.
+
+**Steam features to support:** achievements (tied to milestones), cloud saves, Steam Deck controls, trading cards later if sales justify it. Godot talks to Steam through the free [GodotSteam](https://github.com/GodotSteam/GodotSteam) plugin.
+
+## Tech plan, MVP and open questions
+
+Build in Godot 4 with GDScript: it is free, light, exports to Windows, Mac and Linux, and idle games need no 3D or physics.
+
+**Tech notes**
+
+- Game state lives in one save file (JSON), saved every 30 seconds and on quit, synced with Steam Cloud.
+- Big numbers: use a simple mantissa and exponent number type so values can pass 10^308 in late game.
+- Offline earnings: store the quit time, and on launch simulate the shop's per-second rate over the gap (no tick-by-tick replay).
+- Balance data (costs, multipliers, customers, fabrics) lives in spreadsheets exported to data files, so tuning needs no code changes.
+
+**MVP (first playable, guess 4 to 6 weeks part time)**
+
+- [ ] One shop screen with 4 stations and an order board
+- [ ] 3 customer types, 3 fabrics, 10 garments
+- [ ] Staff automation and station upgrades
+- [ ] Offline earnings receipt
+- [ ] Prestige layer 1 with 5 Reputation upgrades
+- [ ] Save and load
+- [ ] Placeholder art
+
+**Open questions for John**
+
+- [ ] Which working title do you like, or do you have your own?
+- [ ] Cozy and wholesome tone, or a bit of comedy and drama with the customers?
+- [ ] Art style: pixel art, flat vector or fabric collage? Will you draw, commission or buy asset packs?
+- [ ] How much active play do you want: mostly hands-off, or real choices on the order board?
+- [ ] Price point: closer to $4.99 or $9.99?
+- [ ] Any coding or game-making experience? This changes how big the MVP should be.
+- [ ] Should we set up a GitHub repository for the Godot project next?

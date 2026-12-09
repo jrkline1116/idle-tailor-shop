@@ -1,0 +1,63 @@
+name: Playtest feedback
+description: Tell us how the prototype played for you
+title: "Feedback: "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for playing! Short answers are totally fine. Skip anything you don't have an opinion on.
+  - type: dropdown
+    id: playtime
+    attributes:
+      label: How long did you play?
+      options:
+        - Under 5 minutes
+        - 5 to 15 minutes
+        - 15 to 60 minutes
+        - Over an hour
+        - I came back to it later
+    validations:
+      required: true
+  - type: dropdown
+    id: fun
+    attributes:
+      label: How fun was it overall?
+      options:
+        - "1 - Not fun"
+        - "2"
+        - "3 - Okay"
+        - "4"
+        - "5 - Couldn't stop"
+    validations:
+      required: true
+  - type: textarea
+    id: liked
+    attributes:
+      label: What did you enjoy most?
+  - type: textarea
+    id: disliked
+    attributes:
+      label: What was boring, confusing or annoying?
+  - type: textarea
+    id: pacing
+    attributes:
+      label: Did progress feel too fast, too slow, or about right? Where?
+  - type: textarea
+    id: quit
+    attributes:
+      label: What made you stop playing?
+  - type: textarea
+    id: ideas
+    attributes:
+      label: Any ideas or things you wish it had?
+  - type: textarea
+    id: bugs
+    attributes:
+      label: Bugs or anything that looked broken
+      description: What happened, and what device and browser you used.
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: e.g. Windows PC with Chrome, iPhone with Safari
