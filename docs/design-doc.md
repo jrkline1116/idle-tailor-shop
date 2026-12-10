@@ -1,4 +1,4 @@
-# Tailor Idle Game: Design Doc v0.2
+# Tailor Idle Game: Design Doc v0.3
 
 Dec 10, 2026 · @John
 
@@ -124,6 +124,20 @@ Added Dec 10 at John's request, inspired by the feel of *Bobber & Brine* (a free
 
 **Unlockables.** Five simple decor recipes are known from the start; the rest are hidden as "Secret recipe" until a goal reveals them. Later: unlockable shop themes per city and skins for the sewing machine.
 
+## Town events
+
+Added Dec 10 at John's request: timed events in town that make it worth playing actively while they run, because the progress is much bigger than usual. Events run on the real clock, so every player sees the same event at the same time, and they come in three lengths so there is always something soon:
+
+| Event | Length (guess) | While it runs | Reward |
+|---|---|---|---|
+| 💍 Wedding Rush | 5 minutes, every 30 minutes | Hand-sewn stitches ×3 | Sew 250 stitches by hand: 10 🔘 |
+| 🥂 Gala in Town | 1 hour, every 6 hours | Garments +50% price, hand-sewn stitches ×2 | Sell N garments (scales to your shop): 25 🔘 + Gala Poster (looks only) |
+| 🎪 Trade Show | All weekend (Sat and Sun) | Helpers +25%; hand-sewing earns 🎀 Ribbons (10% per click, +10 per daily order) | 50 / 150 / 400 Ribbons: 10 / 25 / 50 🔘, Trade Show Rosette (+5% prices), Blue Ribbon Trophy (+10% helpers) |
+
+**Rules:** event bonuses only count while the game is open, never in away earnings, so events reward checking in and playing. Event-only special items can't be crafted, which makes them collectibles like trophies. The Town calendar shows when each event comes next. Missing an event costs nothing (cozy pillar), and the prototype has a "try now" link to test each one.
+
+**Later ideas (guess):** more events with city flavor (Fashion Week in Milan, a rainy-day coat rush in London), seasonal events for holidays, an event that asks for a specific garment, and rotating which weekend event appears.
+
 ## Art style and audio
 
 The art is a flat, soft-shaded "cozy storybook" illustration style, chosen because it is the easiest style for AI image tools to produce consistently (decided). The shop is one side-view room, and every upgrade adds a new item to it.
@@ -166,7 +180,8 @@ The Moonlight Pass is where John's "full-rate idle should be very hard or paywal
 - In-game purchases must go through Steam's microtransaction API so players pay from their Steam Wallet ([Steamworks docs](https://partner.steamgames.com/doc/features/microtransactions)). One-time unlocks can instead be sold as DLC, which is simpler to build and shows up on the store page as add-ons.
 - Paid games with in-game purchases get noticeably harsher reviews when the purchases feel like pay-to-progress. Cosmetic and tip-jar items are accepted well: one Steam researcher reported supporter packs bought by about 2.6% of players, with no backlash ([GamesRadar on supporter packs](https://www.gamesradar.com/games/that-is-an-usd11-000-gold-texture-steam-researcher-says-supporter-packs-make-a-lot-of-free-money-because-pc-gamers-love-to-spend-on-their-favorite-games/)).
 - Risk ranking, safest first: supporter pack and soundtrack, then one-time convenience unlocks (craft bench), then the Moonlight Pass (touches the core idle loop, so some reviewers will call it pay-to-win in a paid game), then button bundles (consumable currency in a paid game is the most likely to draw "greedy" reviews).
-- Recommendation (guess, John to decide): launch with the supporter pack, soundtrack and the one-time unlocks as DLC; hold off on button bundles, or price them so that playing a few days earns the same. Keep every goal, recipe and item reachable for free.
+- **Steam vs mobile (John, Dec 10):** these review risks are mostly a Steam problem, because Steam players already paid for the game. A future free-to-play mobile version could carry the full cash shop (button bundles, passes, remove-ads), since mobile players expect in-app purchases. So the plan is a light shop on Steam and a fuller one on mobile, built from the same item list.
+- Recommendation for Steam (guess, John to decide): launch with the supporter pack, soundtrack and the one-time unlocks as DLC; hold off on button bundles, or price them so that playing a few days earns the same. Keep every goal, recipe and item reachable for free.
 
 **Steam costs:** a one-time $100 Steam Direct fee per game, recouped after $1,000 in sales, and Valve takes 30% of revenue ([Steam Direct fee explained](https://www.steampageanalyzer.com/blog/steam-direct-fee-explained)).
 
@@ -213,4 +228,5 @@ Build in Godot 4 with GDScript: it is free, light, exports to Windows, Mac and L
 - [x] Coding experience: none, so Claude writes the code
 - [x] GitHub repository: set up
 - [x] Cash shop: yes, wanted (Dec 10). Which items to actually sell at launch is still open; see Monetization
+- [ ] Event lengths and how often they come: do 5 min / 1 h / weekend feel right after playing?
 - [ ] Should the Moonlight Pass (full idle rate) be paid, or a very late free unlock with a paid shortcut?

@@ -75,6 +75,15 @@
   #toasts{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center}
   .toast{background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,.25);animation:tin .25s ease-out}
   @keyframes tin{from{transform:translateY(-10px);opacity:0}}
+  /* ---- town events (v0.5) ---- */
+  #eventBar{max-width:1200px;margin:12px auto 0;padding:0 20px;display:flex;flex-direction:column;gap:8px}
+  .event{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(90deg,#fff3cd,#fffaf2);border:2px solid #e6c15a;border-radius:10px;padding:10px 14px;animation:tin .3s ease-out}
+  .event .eico{font-size:34px;line-height:1}
+  .egoal{margin-top:6px;font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  #sewBtn.eventOn{background:#c9732a;box-shadow:0 4px 0 #8a4a14,0 0 18px #f0b64a;animation:glow 1.2s ease-in-out infinite alternate}
+  @keyframes glow{to{box-shadow:0 4px 0 #8a4a14,0 0 4px #f0b64a}}
+  .calrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:6px 0;border-top:1px dashed var(--line)}
+  .calrow.on{color:var(--accent)}
   /* ---- playtest notes ---- */
   #noteFab{position:fixed;right:18px;bottom:18px;z-index:50;font-family:inherit;font-size:16px;padding:12px 16px;border-radius:999px;border:none;background:var(--ink);color:#fff;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
   #noteFab .badge{background:var(--accent);border-radius:999px;padding:1px 7px;margin-left:6px;font-size:12px}
@@ -94,9 +103,10 @@
 </head>
 <body>
 <header>
-  <div><h1>🧵 Stitch &amp; Sons</h1><div class="small">An idle tailor shop · prototype v0.4 · <span id="boutiqueName">Boutique #1</span></div></div>
+  <div><h1>🧵 Stitch &amp; Sons</h1><div class="small">An idle tailor shop · prototype v0.5 · <span id="boutiqueName">Boutique #1</span></div></div>
   <div class="small"><span class="btnCount" id="buttons" title="Buttons: earned from daily orders, goals and lucky finds while sewing by hand. Spent on special items. Kept forever.">0 🔘</span><button class="hbtn" id="cashBtn">💳 Shop</button><br>Saves automatically · <a class="reset" id="resetBtn">reset save</a></div>
 </header>
+<div id="eventBar" style="display:none"></div>
 
 <div class="wrap">
   <section class="panel">
@@ -143,6 +153,9 @@
     <section class="panel">
       <h2>Today's orders</h2>
       <div id="daily"></div>
+      <h2 style="margin-top:16px">Town calendar</h2>
+      <div class="tiny" style="margin:-6px 0 4px">Events boost the shop while the game is open, and each has its own rewards.</div>
+      <div id="calendar"></div>
     </section>
     <section class="panel">
       <h2>Your shop</h2>
@@ -318,12 +331,12 @@ function freshState(){
           saveVersion:3, rep:0, repSpent:0, skills:{}, lifetimeEarned:0, boutiques:1, playSeconds:0,
           // v0.4 meta systems (also kept across boutiques):
           buttons:0, life:{garments:0, crafted:0, quests:0}, daily:{date:"", list:[], bonus:false},
-          decor:{owned:{}, placed:{}, crafting:[]}, goalsDone:{}, cash:{}};
+          decor:{owned:{}, placed:{}, crafting:[]}, goalsDone:{}, cash:{}, events:{}, eventTest:null};
 }
 let S = freshState();
 // Everything not listed here is wiped when you open a new boutique.
 const KEEP_ON_PRESTIGE = ["saveVersion","rep","repSpent","skills","lifetimeEarned","boutiques","playSeconds","clicks",
-  "buttons","life","daily","decor","goalsDone","cash"];
+  "buttons","life","daily","decor","goalsDone","cash","events","eventTest"];
 
 // ============================================================
 // DERIVED NUMBERS
@@ -342,14 +355,14 @@ function offlineRate(){ return hasCash("nightshift") ? 1 : baseOfflineRate(); }
 function offlineCapHours(){ return OFFLINE_CAP_HOURS + 4*skill("foreman") + decorAway(); }
 function cityName(){ return CITIES[(S.boutiques-1)%CITIES.length]; }
 function helperCost(h){ return Math.ceil(h.cost * Math.pow(COST_GROWTH, S.helpers[h.id]||0)); }
-function helperMult(id){ let m=1; for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="helper"&&u.target===id) m*=u.mult; return m*decorMult("helper"); }
+function helperMult(id){ let m=1; for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="helper"&&u.target===id) m*=u.mult; return m*shopMult("helper"); }
 function autoSps(){ let t=0; for(const h of HELPERS) t+=(S.helpers[h.id]||0)*h.sps*helperMult(h.id); return t; }
 function clickStitches(){
   let c=Math.pow(2,skill("fingers")), pct=CLICK_SHARE_BASE;
   for(const u of UPGRADES) if(S.upgrades[u.id]){ if(u.type==="click") c*=u.mult; if(u.type==="clickPct") pct+=u.pct; }
-  return c*decorMult("click") + autoSps()*pct;
+  return c*shopMult("click") + autoSps()*pct;
 }
-function priceMult(){ let m=(1+REP_BONUS*S.rep)*(1+0.25*skill("embroid")); for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="price") m*=u.mult; return m*decorMult("price"); }
+function priceMult(){ let m=(1+REP_BONUS*S.rep)*(1+0.25*skill("embroid")); for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="price") m*=u.mult; return m*shopMult("price"); }
 function coinsPerStitch(){ const p=pat(); return p.price*priceMult()/p.stitches; }
 function coinsPerSec(){ return autoSps()*coinsPerStitch(); }
 
@@ -370,7 +383,7 @@ function addStitches(n){
   return 0;
 }
 function sew(ev){
-  S.clicks++; track("click"); luckyRoll(ev);
+  S.clicks++; track("click"); luckyRoll(ev); ribbonRoll();
   const earned = addStitches(clickStitches());
   if(earned>0) floatText("+"+fmt(earned), ev);
   render();
@@ -429,7 +442,7 @@ function applyOffline(){
   const secs = Math.min((Date.now()-S.lastSeen)/1000, offlineCapHours()*3600);
   if(secs<30 || autoSps()<=0) return;
   const before=S.coins;
-  addStitches(autoSps()*secs*offlineRate());
+  offlineCalc=true; addStitches(autoSps()*secs*offlineRate()); offlineCalc=false;
   const gained=S.coins-before;
   if(gained<=0) return;
   const h=Math.floor(secs/3600), m=Math.floor(secs%3600/60);
@@ -537,7 +550,7 @@ function render(){
   document.getElementById("stats").innerHTML=`<br>Garments sold: ${fmt(S.totalGarments)}<br>Earned in this boutique: ${fmt(S.totalEarned)}`+
     (S.boutiques>1?`<br>Earned in all boutiques: ${fmt(S.lifetimeEarned)}`:"")+`<br>Clicks: ${fmt(S.clicks)}<br>While away: earns ${Math.round(100*offlineRate())}% for up to ${offlineCapHours()}h`;
   renderPrestige();
-  const t=performance.now(); if(t-lastMeta>250){ lastMeta=t; renderMeta(); }
+  const t=performance.now(); if(t-lastMeta>250){ lastMeta=t; renderMeta(); renderEvents(); }
 }
 let lastMeta=0;
 function renderPrestige(){
@@ -650,7 +663,7 @@ function decorMult(kind){ let m=1; for(const d of placedItems()) if(d.effect&&d.
 function decorAway(){ let h=0; for(const d of placedItems()) if(d.effect&&d.effect.away) h+=d.effect.away; return h; }
 function hasCash(id){ return !!S.cash[id]; }
 function craftBenches(){ return hasCash("bench2")?2:1; }
-function recipeKnown(d){ return d.cash ? hasCash(d.cash) : (!d.unlock || S.goalsDone[d.unlock]); }
+function recipeKnown(d){ return d.event ? !!S.decor.owned[d.id] : d.cash ? hasCash(d.cash) : (!d.unlock || S.goalsDone[d.unlock]); }
 function effectText(d){
   if(!d.effect) return d.desc;
   const e=d.effect, p=[];
@@ -663,7 +676,7 @@ function effectText(d){
 
 // ---------- counters (called from the core game) ----------
 function track(stat,n=1){
-  rollDaily();
+  rollDaily(); if(!offlineCalc) trackEvent(stat,n);
   for(const q of S.daily.list) if(q.stat===stat && !q.claimed) q.progress=Math.min(q.target,q.progress+n);
 }
 function luckyRoll(ev){
@@ -685,6 +698,7 @@ function claimDaily(i){
   const q=S.daily.list[i], def=DAILY_POOL.find(x=>x.id===q.id);
   if(!q || q.claimed || q.progress<q.target) return;
   q.claimed=true; S.buttons+=def.reward; S.life.quests++;
+  const tradeOn=EVENTS.find(e=>e.ribbons&&eventWindow(e).active); if(tradeOn) addRibbons(tradeOn,10);
   floatText(`+${def.reward} 🔘`);
   if(!S.daily.bonus && S.daily.list.every(x=>x.claimed)){ S.daily.bonus=true; S.buttons+=DAILY_ALL_BONUS; floatText(`All orders done! +${DAILY_ALL_BONUS} 🔘`); }
   save(); renderMeta();
@@ -814,7 +828,7 @@ function renderMeta(force){
   const sig=JSON.stringify([S.buttons,S.decor.owned,S.goalsDone,S.decor.crafting.length,S.cash]);
   if(force||sig!==metaSig){
     metaSig=sig;
-    document.getElementById("recipes").innerHTML = DECOR.filter(d=>!d.cash||hasCash(d.cash)).map(d=>{
+    document.getElementById("recipes").innerHTML = DECOR.filter(d=>(!d.cash||hasCash(d.cash))&&(!d.event||S.decor.owned[d.id])).map(d=>{
       const known=recipeKnown(d), owned=S.decor.owned[d.id], c=S.decor.crafting.find(x=>x.id===d.id);
       const goal=GOALS.find(g=>g.id===d.unlock);
       let btn;
@@ -842,6 +856,141 @@ function renderMeta(force){
 }
 
 // ============================================================
+// TOWN EVENTS (v0.5): timed events on the real clock, the same for every
+// player. Their bonuses only count while the game is open, so they reward
+// checking in and playing actively. Lengths: minutes, an hour, a weekend.
+// ============================================================
+const EVENTS = [
+  {id:"rush",  name:"Wedding Rush", icon:"💍", length:"5 minutes, every 30 minutes",
+   when:t=>clockWindow(t, 30, 5, 0),
+   effect:{click:3}, blurb:"A bride needs her dress by tonight! Hand-sewn stitches ×3.",
+   goal:{stat:"click", target:()=>250, reward:10, text:n=>`Sew ${n} stitches by hand during the rush`}},
+  {id:"gala",  name:"Gala in Town", icon:"🥂", length:"1 hour, every 6 hours",
+   when:t=>clockWindow(t, 360, 60, 120),
+   effect:{click:2, price:1.5}, blurb:"Everyone needs evening wear. Garments sell for +50% and hand-sewn stitches ×2.",
+   goal:{stat:"garment", target:()=>Math.max(60, Math.round(autoSps()/pat().stitches*1800)), reward:25, item:"galaposter",
+         text:n=>`Sell ${fmt(n)} garments during the gala`}},
+  {id:"trade", name:"Trade Show", icon:"🎪", length:"all weekend (Saturday and Sunday)",
+   when:t=>weekendWindow(t),
+   effect:{helper:1.25}, blurb:"Buyers from every city are here. Helpers sew +25% faster, and hand-sewing earns 🎀 Ribbons (10% per click; each daily order gives +10).",
+   ribbons:[{at:50, reward:10}, {at:150, reward:25, item:"rosette"}, {at:400, reward:50, item:"bluetrophy"}]},
+];
+const RIBBON_CHANCE = 0.10;
+// Event-only special items: given as rewards, can't be crafted.
+DECOR.push(
+  {id:"galaposter", slot:"wall",    icon:"🎟️", name:"Gala Poster",        buttons:0, mins:0, desc:"Purely for looks. A souvenir from the gala.", event:"gala"},
+  {id:"rosette",    slot:"counter", icon:"🏵️", name:"Trade Show Rosette", buttons:0, mins:0, effect:{price:1.05}, event:"trade"},
+  {id:"bluetrophy", slot:"window",  icon:"🥇", name:"Blue Ribbon Trophy", buttons:0, mins:0, effect:{helper:1.1}, event:"trade"},
+);
+
+// ---------- schedule ----------
+// periodic window on local clock minutes: active `dur` minutes every `period`, starting at `offset`.
+function clockWindow(t, period, dur, offset){
+  const d=new Date(t), m=d.getHours()*60+d.getMinutes()+d.getSeconds()/60;
+  const into=((m-offset)%period+period)%period;
+  const start=t-into*60000;
+  return {active:into<dur, start, end:start+dur*60000, next:start+period*60000};
+}
+function weekendWindow(t){
+  const d=new Date(t); d.setHours(0,0,0,0);
+  const back=(d.getDay()+1)%7;           // days since last Saturday
+  const sat=new Date(d); sat.setDate(d.getDate()-back);
+  const end=new Date(sat); end.setDate(sat.getDate()+2);
+  const next=new Date(sat); next.setDate(sat.getDate()+7);
+  return {active:t<end.getTime(), start:sat.getTime(), end:end.getTime(), next:next.getTime()};
+}
+function eventWindow(ev, t=Date.now()){
+  const tst=S.eventTest;  // prototype "try it now" button
+  if(tst && tst.id===ev.id && t<tst.end) return {active:true, start:tst.start, end:tst.end, next:ev.when(t).next, test:true};
+  return ev.when(t);
+}
+function activeEvents(){ return EVENTS.filter(ev=>eventWindow(ev).active); }
+let offlineCalc=false;  // events don't boost earnings while the game is closed
+function eventMult(kind){
+  if(offlineCalc) return 1;
+  let m=1; for(const ev of activeEvents()) if(ev.effect[kind]) m*=ev.effect[kind]; return m;
+}
+function shopMult(kind){ return decorMult(kind)*eventMult(kind); }
+
+// ---------- per-event progress ----------
+function evState(ev){
+  const w=eventWindow(ev), key=ev.id+"@"+w.start;
+  let st=S.events[ev.id];
+  if(!st || st.key!==key){
+    st=S.events[ev.id]={key, progress:0, claimed:false, ribbons:0, paid:[],
+      target: ev.goal ? ev.goal.target() : 0};
+  }
+  return st;
+}
+function trackEvent(stat,n=1){
+  for(const ev of activeEvents()){
+    const st=evState(ev);
+    if(ev.goal && ev.goal.stat===stat && !st.claimed) st.progress=Math.min(st.target, st.progress+n);
+  }
+}
+function ribbonRoll(){
+  const ev=EVENTS.find(e=>e.ribbons && eventWindow(e).active); if(!ev) return;
+  if(Math.random()<RIBBON_CHANCE) addRibbons(ev,1);
+}
+function addRibbons(ev,n){
+  const st=evState(ev); st.ribbons+=n;
+  for(const r of ev.ribbons) if(st.ribbons>=r.at && !st.paid.includes(r.at)){
+    st.paid.push(r.at); S.buttons+=r.reward;
+    if(r.item) giveEventItem(r.item);
+    toast(`🎀 ${r.at} Ribbons! +${r.reward} 🔘`+(r.item?`<br>Reward: ${itemName(r.item)}`:""));
+  }
+}
+function itemName(id){ const d=DECOR.find(x=>x.id===id); return d?`${d.icon} ${d.name}`:id; }
+function giveEventItem(id){
+  const d=DECOR.find(x=>x.id===id); if(!d || S.decor.owned[id]) return;
+  S.decor.owned[id]=true; if(!S.decor.placed[d.slot]) S.decor.placed[d.slot]=id;
+}
+function claimEvent(id){
+  const ev=EVENTS.find(e=>e.id===id); if(!eventWindow(ev).active) return;
+  const st=evState(ev); if(st.claimed || st.progress<st.target) return;
+  st.claimed=true; S.buttons+=ev.goal.reward; if(ev.goal.item) giveEventItem(ev.goal.item);
+  toast(`${ev.icon} Event goal done! +${ev.goal.reward} 🔘`+(ev.goal.item?`<br>Reward: ${itemName(ev.goal.item)}`:""));
+  save(); renderMeta(true); renderEvents(true);
+}
+function testEvent(id){ // prototype only: start an event now for 5 minutes (gala 10, trade show 15)
+  const len={rush:5,gala:10,trade:15}[id]*60000, now=Date.now();
+  S.eventTest={id, start:now, end:now+len}; delete S.events[id];
+  save(); renderEvents(true);
+}
+
+// ---------- render ----------
+let evSig="";
+function renderEvents(force){
+  const now=Date.now(), act=activeEvents();
+  document.getElementById("sewBtn").classList.toggle("eventOn", act.some(e=>e.effect.click));
+  const bar=document.getElementById("eventBar");
+  const sig=JSON.stringify(act.map(ev=>{const st=evState(ev); return [ev.id,Math.floor(st.progress),st.claimed,st.ribbons];}));
+  if(force||sig!==evSig){
+    evSig=sig;
+    bar.innerHTML = act.length ? act.map(ev=>{
+      const st=evState(ev);
+      let goal="";
+      if(ev.goal){ const ok=st.progress>=st.target;
+        goal=`<div class="egoal">${ev.goal.text(st.target)}: <b>${fmt(Math.floor(st.progress))} / ${fmt(st.target)}</b> · ${ev.goal.reward} 🔘${ev.goal.item?" + "+itemName(ev.goal.item):""}
+          <button class="buy" onclick="claimEvent('${ev.id}')" ${ok&&!st.claimed?"":"disabled"}>${st.claimed?"Done ✓":ok?"Claim":"…"}</button></div>`; }
+      if(ev.ribbons){ const nx=ev.ribbons.find(r=>!st.paid.includes(r.at));
+        goal=`<div class="egoal">🎀 <b>${st.ribbons}</b> Ribbons · ${nx?`next reward at ${nx.at}: ${nx.reward} 🔘${nx.item?" + "+itemName(nx.item):""}`:"all rewards earned!"}</div>`; }
+      return `<div class="event"><div class="eico">${ev.icon}</div><div style="flex:1"><b>${ev.name}!</b> <span class="tiny">ends in <span class="eleft" data-end="${eventWindow(ev).end}"></span></span>
+        <div class="tiny">${ev.blurb} Bonuses only count while the game is open.</div>${goal}</div></div>`;
+    }).join("") : "";
+    bar.style.display = act.length?"":"none";
+  }
+  for(const el of bar.querySelectorAll(".eleft")) el.textContent=mins(+el.dataset.end-now);
+  // calendar
+  document.getElementById("calendar").innerHTML = EVENTS.map(ev=>{
+    const w=eventWindow(ev), on=w.active;
+    return `<div class="calrow ${on?"on":""}"><span>${ev.icon} <b>${ev.name}</b> <span class="tiny">${ev.length}</span></span>
+      <span class="tiny">${on?"now!":"in "+mins(w.next-now)}</span>
+      <a class="reset" onclick="testEvent('${ev.id}')" title="Prototype only">try now</a></div>`;
+  }).join("");
+}
+
+// ============================================================
 // LOOP
 // ============================================================
 let last=performance.now();
@@ -862,7 +1011,7 @@ document.getElementById("resetBtn").onclick=()=>{ localStorage.removeItem(SAVE_K
 setInterval(save,5000);
 window.addEventListener("beforeunload",save);
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); else { load(); applyOffline(); last=performance.now(); } });
-load(); render(); applyOffline();
+load(); render(); renderMeta(true); renderEvents(true); applyOffline();
 requestAnimationFrame(tick);
 // ============================================================
 // PLAYTEST NOTES (prototype only). Notes are kept in localStorage and
@@ -894,7 +1043,7 @@ function gameSnapshot(){
     boutique: `#${S.boutiques} (${cityName()})`, rep: `${fmt(S.rep)} (${fmt(repSpendable())} unspent)`,
     skills: SKILLS.filter(k=>skill(k.id)).map(k=>`${k.name} ${skill(k.id)}`).join(", ") || "none",
     helpers, upgrades: ups,
-    meta: `${fmt(S.buttons)} buttons · goals ${GOALS.filter(g=>S.goalsDone[g.id]).length}/${GOALS.length} · shop: ${placedItems().map(d=>d.name).join(", ")||"empty"} · test purchases: ${Object.keys(S.cash).join(", ")||"none"}`,
+    meta: `events now: ${activeEvents().map(e=>e.name).join(", ")||"none"} · ${fmt(S.buttons)} buttons · goals ${GOALS.filter(g=>S.goalsDone[g.id]).length}/${GOALS.length} · shop: ${placedItems().map(d=>d.name).join(", ")||"empty"} · test purchases: ${Object.keys(S.cash).join(", ")||"none"}`,
     device: navigator.userAgent
   };
 }
