@@ -1,6 +1,6 @@
 # Tailor Idle Game: Design Doc v0.1
 
-Dec 9, 2026 · @John
+Dec 10, 2026 · @John
 
 ## Overview
 
@@ -31,7 +31,16 @@ _(The core loop diagram from the original doc is not included in this copy.)_
 
 **Idle play:** each station (cutting table, sewing machine, pressing iron, counter) can get a worker. A staffed station repeats its step on its own. Once every station is staffed, orders flow through the shop with no clicks, and the player's job becomes choosing upgrades and which orders to accept.
 
-**Offline play:** when the game reopens, it credits the coins the shop would have earned while closed, shown on a "While you were away" receipt. Offline earnings run at 100% for the first 8 hours, then 50% up to a 24 hour cap (guess). Upgrades raise the cap. No real-time clock checks beyond that, since cheating a single-player game hurts no one.
+**Idle and offline play (decided):** the game must be playable almost fully idle, with the player only checking in a few times a day. While the game is closed, the shop keeps earning at its full idle rate up to a **max AFK time**: 8 hours at the start (guess), raised to 24 hours through upgrades. Past the cap, earning stops, so the cap is what brings the player back. Each check-in is short: collect the "While you were away" receipt, spend it on upgrades, leave again.
+
+**Active play is much faster (decided):** playing by hand stacks on top of idle income, so an engaged player progresses about 3 to 5 times faster than an idle-only player (guess). The tools for that:
+
+- **Sewing rhythm:** each click on the machine adds to a combo that boosts the whole shop's speed up to x3, and fades after a few seconds without clicks.
+- **Rush orders:** high-paying orders (x5) that only appear while the game is open and expire after a minute.
+- **Order picking:** choosing the best orders from the board instead of letting staff take them in order.
+- **Shop boosts:** a "Sale day" button that doubles income for 60 seconds, then recharges.
+
+Rule for balance: active play speeds things up, but nothing in the game requires it. An idle-only player reaches every unlock, just later.
 
 **Order board:** the counter shows 3 to 5 waiting orders. Each has a garment, a fabric, a deadline-free reward and sometimes a bonus request ("use silk", "add embroidery"). Picking which orders to take is the main active decision.
 
@@ -103,13 +112,19 @@ Prestige is "opening a new boutique": you sell the current shop, start over in a
 
 ## Art style and audio
 
-The recommended look is a warm 2D side view of the shop interior, drawn as one cozy room that fills up as you upgrade. It is the easiest style for a solo developer to produce and the one that shows progress best.
+The art is a flat, soft-shaded "cozy storybook" illustration style, chosen because it is the easiest style for AI image tools to produce consistently (decided). The shop is one side-view room, and every upgrade adds a new item to it.
 
-**Option A: cozy pixel art (recommended guess).** 2D pixel art at a low resolution, warm wood and fabric colors. Cheap to make or commission, reads well at small sizes, and pixel-art idle games sell well on Steam.
+**Why this style over pixel art:** AI image tools draw clean flat illustrations well, but they make messy, inconsistent pixel art that needs hand cleanup. Flat illustration also scales to any screen size.
 
-**Option B: flat hand-drawn vector.** Clean shapes, soft pastel palette, like a children's picture book. Easier to scale to high resolutions; harder to keep consistent without an artist.
+**How to keep AI art consistent:**
 
-**Option C: paper and fabric collage.** Everything looks cut from felt, paper and fabric swatches. The most distinctive on a Steam store page, but the most art work.
+1. Write one fixed style prompt (palette, line weight, lighting, camera angle) and reuse it word for word for every asset.
+2. Generate each object on its own (a sewing machine, a customer, a bolt of silk) on a plain or transparent background, then place them in the shop scene in Godot.
+3. Keep a small palette of about 12 colors and recolor assets to match if needed.
+4. Avoid frame-by-frame animation, which AI does poorly. Motion comes from Godot instead: bobbing, squash and stretch, sliding coins and particles.
+5. Customers are portraits on order cards, so they need one image each, not animations.
+
+**Steam rule:** Steam requires developers to disclose AI-generated content that players see, such as art, on the store page ([Valve's January 2026 update](https://www.pcgamer.com/software/ai/steam-updates-ai-disclosure-form-to-specify-that-its-focused-on-ai-generated-content-that-is-consumed-by-players-not-efficiency-tools-used-behind-the-scenes/)). Some players skip AI-art games, so the store page should lead with the gameplay and charm.
 
 **UI:** order cards look like paper tickets pinned to a corkboard; buttons look like sewing notions (buttons, spools, tags); numbers use a tape-measure motif.
 
@@ -119,7 +134,7 @@ The recommended look is a warm 2D side view of the shop interior, drawn as one c
 
 ## Monetization and Steam fit
 
-Sell it once at about $4.99 to $9.99 (guess, $6.99 as a starting point), with no microtransactions, ads or paid speed-ups. Steam reviewers punish pay-to-skip in premium idle games, and a fair price is part of the pitch.
+Sell it once at $6.99 (decided), with no microtransactions, ads or paid speed-ups. Steam reviewers punish pay-to-skip in premium idle games, and a fair price is part of the pitch.
 
 **Steam costs:** a one-time $100 Steam Direct fee per game, recouped after $1,000 in sales, and Valve takes 30% of revenue ([Steam Direct fee explained](https://www.steampageanalyzer.com/blog/steam-direct-fee-explained)).
 
@@ -136,6 +151,8 @@ Sell it once at about $4.99 to $9.99 (guess, $6.99 as a starting point), with no
 ## Tech plan, MVP and open questions
 
 Build in Godot 4 with GDScript: it is free, light, exports to Windows, Mac and Linux, and idle games need no 3D or physics.
+
+**How this works without coding experience:** John has not coded before, so Claude writes all the code and the balance files. John's jobs are to play each build, say what feels slow, boring or fun, generate or approve art, and click the buttons: save changes in GitHub Desktop, and later press Export in Godot to make the Steam build. Every step that needs John will come with click-by-click instructions. The browser prototype is the testing ground for balance before the Godot version is built.
 
 **Tech notes**
 
@@ -158,8 +175,8 @@ Build in Godot 4 with GDScript: it is free, light, exports to Windows, Mac and L
 
 - [ ] Which working title do you like, or do you have your own?
 - [ ] Cozy and wholesome tone, or a bit of comedy and drama with the customers?
-- [ ] Art style: pixel art, flat vector or fabric collage? Will you draw, commission or buy asset packs?
-- [ ] How much active play do you want: mostly hands-off, or real choices on the order board?
-- [ ] Price point: closer to $4.99 or $9.99?
-- [ ] Any coding or game-making experience? This changes how big the MVP should be.
-- [ ] Should we set up a GitHub repository for the Godot project next?
+- [x] Art style: whatever is easiest for AI to generate (flat storybook illustration)
+- [x] Active vs idle: near-full idle with check-ins and a max AFK time; active play progresses much faster
+- [x] Price: $6.99
+- [x] Coding experience: none, so Claude writes the code
+- [x] GitHub repository: set up
