@@ -39,6 +39,16 @@
   @keyframes up{to{transform:translateY(-40px);opacity:0}}
   .tiny{font-size:11px;color:var(--muted)}
   a.reset{color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
+  /* ---- prestige ---- */
+  .wide{max-width:1200px;margin:0 auto;padding:0 20px 90px}
+  #prestigePanel{display:none;grid-template-columns:1fr 2.2fr;gap:16px}
+  @media (max-width:900px){#prestigePanel{grid-template-columns:1fr}}
+  .repBig{font-size:28px;font-weight:bold;color:var(--accent2)}
+  #prestigeBtn{width:100%;padding:14px 10px;font-size:17px;font-family:inherit;border:none;border-radius:10px;background:var(--accent2);color:#fff;cursor:pointer;margin-top:10px}
+  #prestigeBtn:disabled{background:#d8ccbd;color:#8a7464;cursor:not-allowed}
+  #skills{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  @media (max-width:900px){#skills{grid-template-columns:1fr}}
+  .pop .card ul{text-align:left;font-size:14px;padding-left:18px}
   /* ---- playtest notes ---- */
   #noteFab{position:fixed;right:18px;bottom:18px;z-index:50;font-family:inherit;font-size:16px;padding:12px 16px;border-radius:999px;border:none;background:var(--ink);color:#fff;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
   #noteFab .badge{background:var(--accent);border-radius:999px;padding:1px 7px;margin-left:6px;font-size:12px}
@@ -58,7 +68,7 @@
 </head>
 <body>
 <header>
-  <div><h1>🧵 Stitch &amp; Sons</h1><div class="small">An idle tailor shop · prototype v0.2</div></div>
+  <div><h1>🧵 Stitch &amp; Sons</h1><div class="small">An idle tailor shop · prototype v0.3 · <span id="boutiqueName">Boutique #1</span></div></div>
   <div class="small">Saves automatically · <a class="reset" id="resetBtn">reset save</a></div>
 </header>
 
@@ -86,6 +96,36 @@
     <div id="upgrades"></div>
   </section>
 </div>
+
+<div class="wide">
+  <section class="panel" id="prestigePanel">
+    <div>
+      <h2>Reputation</h2>
+      <div class="repBig" id="repTotal">0 ⭐</div>
+      <div class="tiny" id="repInfo"></div>
+      <button id="prestigeBtn">🏪 Open a new boutique</button>
+      <div class="tiny" id="prestigeInfo" style="margin-top:6px"></div>
+    </div>
+    <div>
+      <h2>Craft skills <span class="tiny" id="repSpendable" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div class="tiny" style="margin:-6px 0 8px">Bought with Reputation. You keep them in every boutique. Spending Reputation does not lower its earnings bonus.</div>
+      <div id="skills"></div>
+    </div>
+  </section>
+</div>
+
+<div class="pop" id="prestigePop"><div class="card">
+  <h3>Sell this shop and move on?</h3>
+  <p id="prestigePopText"></p>
+  <ul>
+    <li><b>You lose:</b> coins, staff, upgrades and patterns.</li>
+    <li><b>You keep:</b> Reputation, Craft skills and your notes.</li>
+  </ul>
+  <div style="display:flex;gap:8px;justify-content:center">
+    <button class="buy" id="prestigeYes">Open new boutique</button>
+    <button class="ghost" id="prestigeNo">Not yet</button>
+  </div>
+</div></div>
 
 <div class="pop" id="offline"><div class="card">
   <h3>Welcome back!</h3>
@@ -157,8 +197,28 @@ const UPGRADES = [
   {id:"window",  name:"Display Window",  cost:2e6,    type:"price",  mult:2, desc:"Garments sell for 2× more."},
   {id:"elec2",   name:"Better Wiring",   cost:3e6,    type:"helper", target:"electric", mult:2, desc:"Electric Machines 2× faster.", need:{electric:5}},
 ];
-const OFFLINE_CAP_HOURS = 8;
-const OFFLINE_RATE = 0.5; // offline earns 50% of live rate (common idle-game choice; tune later)
+const OFFLINE_CAP_HOURS = 8;   // base max AFK time; Trusted Foreman raises it toward 24h
+const OFFLINE_RATE = 1;        // design doc: the shop earns its full idle rate while closed, up to the cap
+
+// ---------- PRESTIGE, layer 1: "New Boutique" ----------
+// Sell the shop, start over in a new city, keep Reputation.
+// Total Reputation ever earned = floor(REP_SCALE * sqrt(lifetime coins / 1M)).
+// A boutique pays out the difference between that and what you already have,
+// so one long run and several short runs give the same total.
+const PRESTIGE_UNLOCK = 1e6;   // coins earned in this boutique before you can sell it (prototype guess)
+const REP_SCALE = 10;          // 1M lifetime = 10 rep, 4M = 20, 100M = 100
+const REP_BONUS = 0.02;        // each Reputation point: +2% to all earnings
+const CITIES = ["your home town","London","Milan","Tokyo","Paris","New York"];
+const SKILLS = [
+  // Craft skills, bought with Reputation and kept forever. cost grows by `growth` per level.
+  {id:"fingers",  name:"Deft Fingers",     cost:3,  growth:2.5, max:10, desc:l=>`Your clicks sew 2× stitches per level. Now ×${Math.pow(2,l)}.`},
+  {id:"embroid",  name:"Fine Embroidery",  cost:5,  growth:2,   max:20, desc:l=>`Garments sell for +25% per level. Now +${25*l}%.`},
+  {id:"guild",    name:"Apprentice Guild", cost:2,  growth:2,   max:10, desc:l=>`Start each boutique with 3 apprentices per level. Now ${3*l}.`},
+  {id:"regulars", name:"Loyal Regulars",   cost:2,  growth:3,   max:8,  desc:l=>`Start each boutique with coins. Now ${l?fmt(startCoins(l)):"0"}.`},
+  {id:"foreman",  name:"Trusted Foreman",  cost:4,  growth:2,   max:4,  desc:l=>`Max time away +4h per level (up to 24h). Now ${OFFLINE_CAP_HOURS+4*l}h.`},
+  {id:"book",     name:"Pattern Book",     cost:20, growth:1,   max:1,  desc:l=>l?"You keep learned patterns in new boutiques.":"Keep the patterns you learned when you open a new boutique."},
+];
+function startCoins(l){ return l ? 100*Math.pow(10,l-1) : 0; }
 
 // ============================================================
 // STATE
@@ -166,23 +226,35 @@ const OFFLINE_RATE = 0.5; // offline earns 50% of live rate (common idle-game ch
 const SAVE_KEY = "tailorIdleSave_v1";
 function freshState(){
   return {coins:0, totalEarned:0, totalGarments:0, clicks:0, stitchProgress:0,
-          pattern:"hanky", learned:{hanky:true}, helpers:{}, upgrades:{}, lastSeen:Date.now()};
+          pattern:"hanky", learned:{hanky:true}, helpers:{}, upgrades:{}, lastSeen:Date.now(),
+          // kept across boutiques (prestige):
+          saveVersion:2, rep:0, repSpent:0, skills:{}, lifetimeEarned:0, boutiques:1, playSeconds:0};
 }
 let S = freshState();
+// Everything not listed here is wiped when you open a new boutique.
+const KEEP_ON_PRESTIGE = ["saveVersion","rep","repSpent","skills","lifetimeEarned","boutiques","playSeconds","clicks"];
 
 // ============================================================
 // DERIVED NUMBERS
 // ============================================================
 const pat = () => PATTERNS.find(p=>p.id===S.pattern);
+const skill = id => S.skills[id]||0;
+function skillCost(k){ return Math.ceil(k.cost*Math.pow(k.growth, skill(k.id))); }
+function repSpendable(){ return S.rep - S.repSpent; }
+function repFor(lifetime){ return Math.floor(REP_SCALE*Math.sqrt(lifetime/1e6)); }
+function pendingRep(){ return Math.max(0, repFor(S.lifetimeEarned) - S.rep); }
+function canPrestige(){ return S.totalEarned>=PRESTIGE_UNLOCK && pendingRep()>0; }
+function offlineCapHours(){ return OFFLINE_CAP_HOURS + 4*skill("foreman"); }
+function cityName(){ return CITIES[(S.boutiques-1)%CITIES.length]; }
 function helperCost(h){ return Math.ceil(h.cost * Math.pow(COST_GROWTH, S.helpers[h.id]||0)); }
 function helperMult(id){ let m=1; for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="helper"&&u.target===id) m*=u.mult; return m; }
 function autoSps(){ let t=0; for(const h of HELPERS) t+=(S.helpers[h.id]||0)*h.sps*helperMult(h.id); return t; }
 function clickStitches(){
-  let c=1, pct=0;
+  let c=Math.pow(2,skill("fingers")), pct=0;
   for(const u of UPGRADES) if(S.upgrades[u.id]){ if(u.type==="click") c*=u.mult; if(u.type==="clickPct") pct+=u.pct; }
   return c + autoSps()*pct;
 }
-function priceMult(){ let m=1; for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="price") m*=u.mult; return m; }
+function priceMult(){ let m=(1+REP_BONUS*S.rep)*(1+0.25*skill("embroid")); for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="price") m*=u.mult; return m; }
 function coinsPerStitch(){ const p=pat(); return p.price*priceMult()/p.stitches; }
 function coinsPerSec(){ return autoSps()*coinsPerStitch(); }
 
@@ -196,7 +268,7 @@ function addStitches(n){
     const done = Math.floor(S.stitchProgress / p.stitches);
     S.stitchProgress -= done*p.stitches;
     const earned = done*p.price*priceMult();
-    S.coins += earned; S.totalEarned += earned; S.totalGarments += done;
+    S.coins += earned; S.totalEarned += earned; S.lifetimeEarned += earned; S.totalGarments += done;
     return earned;
   }
   return 0;
@@ -223,6 +295,32 @@ function patternAction(id){
   else if(S.coins>=p.learn){ S.coins-=p.learn; S.learned[id]=true; S.pattern=id; S.stitchProgress=0; }
   render(true);
 }
+function buySkill(id){
+  const k=SKILLS.find(x=>x.id===id), c=skillCost(k);
+  if(skill(id)>=k.max || repSpendable()<c) return;
+  S.repSpent+=c; S.skills[id]=skill(id)+1;
+  render(true); save();
+}
+function askPrestige(){
+  if(!canPrestige()) return;
+  const next=CITIES[S.boutiques%CITIES.length];
+  document.getElementById("prestigePopText").innerHTML =
+    `You'll earn <b>+${pendingRep()} Reputation</b> (+${pendingRep()*REP_BONUS*100}% earnings, forever) and open Boutique #${S.boutiques+1} in <b>${next}</b>.`;
+  document.getElementById("prestigePop").style.display="flex";
+}
+function prestige(){
+  if(!canPrestige()) return;
+  const gained=pendingRep();
+  S.rep+=gained; S.boutiques++;
+  const keep={}; for(const k of KEEP_ON_PRESTIGE) keep[k]=S[k];
+  if(skill("book")){ keep.learned=S.learned; keep.pattern=S.pattern; }
+  S=Object.assign(freshState(), keep);
+  S.coins=startCoins(skill("regulars"));
+  if(skill("guild")) S.helpers.apprentice=3*skill("guild");
+  document.getElementById("prestigePop").style.display="none";
+  save(); render(true);
+  floatText(`+${gained} ⭐ Welcome to ${cityName()}!`);
+}
 function upgradeVisible(u){
   if(!u.need) return true;
   return Object.entries(u.need).every(([k,v])=>(S.helpers[k]||0)>=v);
@@ -232,15 +330,17 @@ function upgradeVisible(u){
 // OFFLINE PROGRESS
 // ============================================================
 function applyOffline(){
-  const secs = Math.min((Date.now()-S.lastSeen)/1000, OFFLINE_CAP_HOURS*3600);
+  const secs = Math.min((Date.now()-S.lastSeen)/1000, offlineCapHours()*3600);
   if(secs<30 || autoSps()<=0) return;
   const before=S.coins;
   addStitches(autoSps()*secs*OFFLINE_RATE);
   const gained=S.coins-before;
   if(gained<=0) return;
   const h=Math.floor(secs/3600), m=Math.floor(secs%3600/60);
+  const capped = (Date.now()-S.lastSeen)/1000 > offlineCapHours()*3600;
   document.getElementById("offlineText").textContent =
-    `Your staff kept sewing for ${h?h+"h ":""}${m}m while you were away and earned ${fmt(gained)} coins.`;
+    `Your staff kept sewing for ${h?h+"h ":""}${m}m while you were away and earned ${fmt(gained)} coins.`+
+    (capped?` (They stop after ${offlineCapHours()}h, so check in before then.)`:"");
   document.getElementById("offline").style.display="flex";
 }
 
@@ -249,7 +349,15 @@ function applyOffline(){
 // ============================================================
 function save(){ S.lastSeen=Date.now(); try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){} }
 function load(){
-  try{ const raw=localStorage.getItem(SAVE_KEY); if(raw) S=Object.assign(freshState(),JSON.parse(raw)); }catch(e){}
+  try{
+    const raw=localStorage.getItem(SAVE_KEY); if(!raw) return;
+    const old=JSON.parse(raw);
+    if(!old.saveVersion){ // v0.2 save (before prestige): its earnings so far count toward Reputation
+      old.lifetimeEarned = old.totalEarned||0;
+      old.saveVersion = 2;
+    }
+    S=Object.assign(freshState(),old);
+  }catch(e){}
 }
 
 // ============================================================
@@ -282,6 +390,10 @@ function buildLists(){
     <div class="row" id="u_${u.id}"><div class="info"><div class="name">${u.name}</div>
     <div class="desc">${u.desc}</div></div>
     <button class="buy" onclick="buyUpgrade('${u.id}')"></button></div>`).join("");
+  document.getElementById("skills").innerHTML = SKILLS.map(k=>`
+    <div class="row" id="k_${k.id}"><div class="owned">0</div><div class="info"><div class="name">${k.name}</div>
+    <div class="desc"></div></div>
+    <button class="buy" onclick="buySkill('${k.id}')"></button></div>`).join("");
   built=true;
 }
 function render(){
@@ -321,7 +433,35 @@ function render(){
     if(S.upgrades[u.id]){ b.textContent="Owned ✓"; b.disabled=true; }
     else { b.textContent="Buy "+fmt(u.cost); b.disabled=S.coins<u.cost; }
   }
-  document.getElementById("stats").innerHTML=`<br>Garments sold: ${fmt(S.totalGarments)}<br>Total earned: ${fmt(S.totalEarned)}<br>Clicks: ${fmt(S.clicks)}`;
+  document.getElementById("stats").innerHTML=`<br>Garments sold: ${fmt(S.totalGarments)}<br>Earned in this boutique: ${fmt(S.totalEarned)}`+
+    (S.boutiques>1?`<br>Earned in all boutiques: ${fmt(S.lifetimeEarned)}`:"")+`<br>Clicks: ${fmt(S.clicks)}<br>Max time away: ${offlineCapHours()}h`;
+  renderPrestige();
+}
+function renderPrestige(){
+  document.getElementById("boutiqueName").textContent=`Boutique #${S.boutiques} · ${cityName()}`;
+  const panel=document.getElementById("prestigePanel");
+  const show = S.rep>0 || S.boutiques>1 || S.totalEarned>=PRESTIGE_UNLOCK*0.1;
+  panel.style.display = show?"grid":"none";
+  if(!show) return;
+  const pend=pendingRep();
+  document.getElementById("repTotal").textContent=`${fmt(S.rep)} ⭐`;
+  document.getElementById("repInfo").innerHTML=`Each point gives +${REP_BONUS*100}% to all earnings. Now: <b>+${fmt(S.rep*REP_BONUS*100)}%</b>.`;
+  const btn=document.getElementById("prestigeBtn");
+  btn.disabled=!canPrestige();
+  btn.textContent = canPrestige() ? `🏪 Sell shop: +${fmt(pend)} ⭐` : "🏪 Open a new boutique";
+  const nextAt = Math.pow((S.rep+pend+1)/REP_SCALE,2)*1e6;
+  document.getElementById("prestigeInfo").textContent = S.totalEarned<PRESTIGE_UNLOCK
+    ? `Unlocks after earning ${fmt(PRESTIGE_UNLOCK)} coins in this boutique (${fmt(S.totalEarned)} so far).`
+    : pend<=0 ? `Earn a bit more first: the next ⭐ comes at ${fmt(nextAt)} total coins.`
+    : `Next ⭐ at ${fmt(nextAt)} total coins. Longer runs give more, but you never have to wait.`;
+  document.getElementById("repSpendable").textContent=`· ${fmt(repSpendable())} ⭐ to spend`;
+  for(const k of SKILLS){
+    const row=document.getElementById("k_"+k.id), l=skill(k.id), b=row.querySelector("button");
+    row.querySelector(".owned").textContent=l;
+    row.querySelector(".desc").textContent=k.desc(l);
+    if(l>=k.max){ b.textContent="Maxed ✓"; b.disabled=true; }
+    else { const c=skillCost(k); b.textContent=`Learn ${fmt(c)} ⭐`; b.disabled=repSpendable()<c; }
+  }
 }
 
 // ============================================================
@@ -336,6 +476,9 @@ function tick(now){
 }
 document.getElementById("sewBtn").addEventListener("click",sew);
 document.addEventListener("keydown",e=>{ if(e.code==="Space" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); } });
+document.getElementById("prestigeBtn").onclick=askPrestige;
+document.getElementById("prestigeYes").onclick=prestige;
+document.getElementById("prestigeNo").onclick=()=>document.getElementById("prestigePop").style.display="none";
 document.getElementById("offlineOk").onclick=()=>document.getElementById("offline").style.display="none";
 document.getElementById("resetBtn").onclick=()=>{ localStorage.removeItem(SAVE_KEY); S=freshState(); render(); };
 setInterval(save,5000);
@@ -370,6 +513,8 @@ function gameSnapshot(){
     perSec: fmt(coinsPerSec()),
     pattern: pat().name,
     totalEarned: fmt(S.totalEarned),
+    boutique: `#${S.boutiques} (${cityName()})`, rep: `${fmt(S.rep)} (${fmt(repSpendable())} unspent)`,
+    skills: SKILLS.filter(k=>skill(k.id)).map(k=>`${k.name} ${skill(k.id)}`).join(", ") || "none",
     helpers, upgrades: ups,
     device: navigator.userAgent
   };
@@ -378,6 +523,7 @@ function noteToText(n){
   const g=n.game;
   return `[${n.type}] from ${n.name||"anonymous"} · ${new Date(n.time).toLocaleString()}\n${n.text}\n\n`+
     `Game state: played ${g.played} · coins ${g.coins} (${g.perSec}/sec) · pattern ${g.pattern} · total earned ${g.totalEarned}\n`+
+    (g.boutique?`Boutique ${g.boutique} · reputation ${g.rep} · skills: ${g.skills}\n`:"")+
     `Helpers: ${g.helpers}\nUpgrades: ${g.upgrades}\nDevice: ${g.device}`;
 }
 let sending=false;
