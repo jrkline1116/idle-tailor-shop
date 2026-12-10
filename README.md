@@ -21,9 +21,9 @@ You'll need a free GitHub account to post. If you don't have one, just message J
 
 ### Quick notes while you play
 
-Click the **📝 Note** button in the bottom-right corner of the game (or press **N**) any time something stands out. Type a line, press **Save note**, and keep playing. Your coins, current pattern and time played are attached automatically.
+Click the **📝 Note** button in the bottom-right corner of the game (or press **N**) any time something stands out. Type a line, press **Save note**, and keep playing. That's it: the note is sent straight to John, no account needed. Your coins, current pattern and time played are attached automatically.
 
-When you're done, open the Note panel again and click **Send unsent to GitHub**. GitHub opens with everything filled in; just press **Create**. All notes land in [Issues](../../issues?q=is%3Aissue+%22%5BNote%5D%22) with a title starting with `[Note]`, so they're easy to pull up later. Notes you haven't sent stay saved in your browser, and **Copy all** puts them on your clipboard if you'd rather paste them somewhere else.
+If you're offline, notes wait in the game and send next time you're connected. **Copy all** puts every note on your clipboard if you'd rather paste them somewhere.
 
 ## What's in here
 

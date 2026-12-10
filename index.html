@@ -110,9 +110,9 @@
   <div id="noteMsg"></div>
   <div style="margin-top:10px;border-top:2px dashed var(--line);padding-top:10px">
     <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">Your notes</b><span class="tiny" id="noteCount"></span></div>
-    <div class="tiny">Saved notes stay in this browser until you send them. Sending opens GitHub with the note filled in; just press <b>Create</b> (free GitHub account needed).</div>
+    <div class="tiny">Notes are sent to the dev team automatically when you save them. No account needed. If you're offline, they wait here and send later.</div>
     <div class="btns">
-      <button class="buy" id="noteSendAll">Send unsent to GitHub</button>
+      <button class="buy" id="noteSendAll">Retry sending</button>
       <button class="ghost" id="noteCopy">Copy all</button>
     </div>
     <div id="noteList"></div>
@@ -345,13 +345,16 @@ load(); render(); applyOffline();
 requestAnimationFrame(tick);
 // ============================================================
 // PLAYTEST NOTES (prototype only). Notes are kept in localStorage and
-// sent to GitHub Issues via a prefilled "new issue" link, so both
-// testers' notes end up in one shared list with no server needed.
+// posted to a Google Form as soon as they are saved, so both testers'
+// notes land in one Google Sheet, with no account or server needed.
 // ============================================================
 const NOTES_KEY = "tailorIdleNotes_v1";
 const NOTE_NAME_KEY = "tailorIdleNoteName";
-const ISSUE_URL = "https://github.com/jrkline1116/idle-tailor-shop/issues/new";
-const NOTE_LABEL = "playtest-note";
+// Notes go to a Google Form in John's account (responses land in a linked Google Sheet).
+// FORM_ID is the long id from the form's public link (.../forms/d/e/<FORM_ID>/viewform),
+// NOTE_ENTRY is the "entry.123..." name of its one Paragraph question.
+const FORM_ID = "1FAIpQLSfRroWRPQFekLmcjPe67gY-Q6qyBZ2y_dsAAspzkQ6J5gf08w";
+const NOTE_ENTRY = "entry.985521315";
 if(!S.playSeconds) S.playSeconds = 0;
 setInterval(()=>{ if(!document.hidden) S.playSeconds=(S.playSeconds||0)+1; },1000);
 let NOTES = [];
@@ -373,33 +376,39 @@ function gameSnapshot(){
 }
 function noteToText(n){
   const g=n.game;
-  return `**${n.type}** from ${n.name||"anonymous"} · ${new Date(n.time).toLocaleString()}\n\n${n.text}\n\n`+
-    `<details><summary>Game state</summary>\n\n- Time played: ${g.played}\n- Coins: ${g.coins} (${g.perSec}/sec)\n- Pattern on bench: ${g.pattern}\n- Total earned: ${g.totalEarned}\n- Helpers: ${g.helpers}\n- Upgrades: ${g.upgrades}\n- Device: ${g.device}\n</details>`;
+  return `[${n.type}] from ${n.name||"anonymous"} · ${new Date(n.time).toLocaleString()}\n${n.text}\n\n`+
+    `Game state: played ${g.played} · coins ${g.coins} (${g.perSec}/sec) · pattern ${g.pattern} · total earned ${g.totalEarned}\n`+
+    `Helpers: ${g.helpers}\nUpgrades: ${g.upgrades}\nDevice: ${g.device}`;
 }
-function openIssue(notes){
-  const first = notes[0];
-  const short = first.text.replace(/\s+/g," ").slice(0,60);
-  const title = notes.length===1 ? `[Note] ${first.type}: ${short}` : `[Note] ${notes.length} playtest notes from ${first.name||"anonymous"}`;
-  let body = notes.map(noteToText).join("\n\n---\n\n");
-  if(body.length>6000) body = body.slice(0,6000)+"\n\n(cut short, too long for one link; send the rest separately)";
-  const url = `${ISSUE_URL}?title=${encodeURIComponent(title)}&labels=${encodeURIComponent(NOTE_LABEL)}&body=${encodeURIComponent(body)}`;
-  window.open(url, "_blank", "noopener");
-  notes.forEach(n=>n.sent=true); saveNotes(); renderNotes();
+let sending=false;
+async function sendUnsent(){
+  if(sending || !FORM_ID || !NOTE_ENTRY) return;
+  const todo=NOTES.filter(n=>!n.sent); if(!todo.length) return;
+  sending=true;
+  for(const n of todo){
+    try{
+      // Google Forms doesn't allow reading the reply (no-cors), so a request that
+      // goes through without a network error is counted as sent.
+      await fetch(`https://docs.google.com/forms/d/e/${FORM_ID}/formResponse`,
+        {method:"POST", mode:"no-cors", body:new URLSearchParams({[NOTE_ENTRY]: noteToText(n)})});
+      n.sent=true; saveNotes();
+    }catch(e){ break; }
+  }
+  sending=false; renderNotes();
 }
 function esc(t){ return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function renderNotes(){
   const unsent = NOTES.filter(n=>!n.sent).length;
   const b=document.getElementById("noteBadge"); b.textContent=unsent; b.style.display=unsent?"":"none";
   document.getElementById("noteCount").textContent = NOTES.length ? `${NOTES.length} saved · ${unsent} unsent` : "none yet";
-  document.getElementById("noteSendAll").disabled = !unsent;
+  document.getElementById("noteSendAll").style.display = unsent && FORM_ID ? "" : "none";
   document.getElementById("noteList").innerHTML = NOTES.slice().reverse().map(n=>`
     <div class="noteItem ${n.sent?"sent":""}">
-      <div class="meta">${esc(n.type)} · ${new Date(n.time).toLocaleString()} · ${esc(n.game.played)} played · ${n.sent?"sent ✓":"not sent"}</div>
+      <div class="meta">${esc(n.type)} · ${new Date(n.time).toLocaleString()} · ${esc(n.game.played)} played · ${n.sent?"sent ✓":"waiting to send"}</div>
       <div>${esc(n.text)}</div>
-      <div style="margin-top:4px"><a class="reset" onclick="sendOne(${n.time})">${n.sent?"send again":"send to GitHub"}</a> · <a class="reset" onclick="deleteNote(${n.time})">delete</a></div>
+      <div style="margin-top:4px"><a class="reset" onclick="deleteNote(${n.time})">remove from this list</a></div>
     </div>`).join("");
 }
-function sendOne(t){ const n=NOTES.find(x=>x.time===t); if(n) openIssue([n]); }
 function deleteNote(t){ NOTES=NOTES.filter(x=>x.time!==t); saveNotes(); renderNotes(); }
 function toggleNotes(show){
   const p=document.getElementById("notePanel");
@@ -417,12 +426,13 @@ document.getElementById("noteSave").onclick=()=>{
   const name=document.getElementById("noteName").value.trim();
   localStorage.setItem(NOTE_NAME_KEY,name);
   NOTES.push({time:Date.now(), name, type:document.getElementById("noteType").value, text, game:gameSnapshot(), sent:false});
-  saveNotes(); ta.value=""; msg.textContent="Saved! Keep playing, send them whenever you like.";
+  saveNotes(); ta.value=""; msg.textContent="Saved. Thanks! Keep playing."; sendUnsent();
   setTimeout(()=>msg.textContent="",3000); renderNotes();
 };
-document.getElementById("noteSendAll").onclick=()=>{ const u=NOTES.filter(n=>!n.sent); if(u.length) openIssue(u); };
+document.getElementById("noteSendAll").onclick=sendUnsent;
+window.addEventListener("online",sendUnsent);
 document.getElementById("noteCopy").onclick=()=>{
-  const txt = NOTES.map(noteToText).join("\n\n---\n\n");
+  const txt = NOTES.map(noteToText).join("\n\n----------\n\n");
   const msg=document.getElementById("noteMsg");
   navigator.clipboard.writeText(txt).then(()=>msg.textContent="Copied all notes to clipboard.",()=>msg.textContent="Couldn't copy; your browser blocked it.");
 };
@@ -432,7 +442,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape") toggleNotes(false);
   else if(!typing && (e.key==="n"||e.key==="N")){ e.preventDefault(); toggleNotes(true); }
 });
-renderNotes();
+renderNotes(); sendUnsent();
 </script>
 </body>
 </html>
