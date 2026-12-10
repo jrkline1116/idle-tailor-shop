@@ -39,11 +39,26 @@
   @keyframes up{to{transform:translateY(-40px);opacity:0}}
   .tiny{font-size:11px;color:var(--muted)}
   a.reset{color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
+  /* ---- playtest notes ---- */
+  #noteFab{position:fixed;right:18px;bottom:18px;z-index:50;font-family:inherit;font-size:16px;padding:12px 16px;border-radius:999px;border:none;background:var(--ink);color:#fff;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+  #noteFab .badge{background:var(--accent);border-radius:999px;padding:1px 7px;margin-left:6px;font-size:12px}
+  #notePanel{position:fixed;right:18px;bottom:76px;z-index:51;width:min(380px,calc(100vw - 36px));max-height:calc(100vh - 100px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none}
+  #notePanel h3{margin:0 0 6px;font-size:16px}
+  #notePanel textarea,#notePanel input,#notePanel select{width:100%;font-family:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  #notePanel textarea{min-height:90px;resize:vertical}
+  #notePanel .two{display:flex;gap:8px;margin:8px 0}
+  #notePanel .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  #notePanel .btns button{flex:1}
+  button.ghost{font-family:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  .noteItem{border-top:1px dashed var(--line);padding:8px 0;font-size:13px}
+  .noteItem .meta{color:var(--muted);font-size:11px}
+  .noteItem.sent{opacity:.6}
+  #noteMsg{font-size:12px;color:var(--good);min-height:16px;margin-top:6px}
 </style>
 </head>
 <body>
 <header>
-  <div><h1>🧵 Stitch &amp; Sons</h1><div class="small">An idle tailor shop · prototype v0.1</div></div>
+  <div><h1>🧵 Stitch &amp; Sons</h1><div class="small">An idle tailor shop · prototype v0.2</div></div>
   <div class="small">Saves automatically · <a class="reset" id="resetBtn">reset save</a></div>
 </header>
 
@@ -77,6 +92,32 @@
   <p id="offlineText"></p>
   <button class="buy" id="offlineOk">Collect</button>
 </div></div>
+
+<!-- ============ PLAYTEST NOTES (prototype only, remove for release) ============ -->
+<button id="noteFab" title="Write a playtest note (shortcut: N)">📝 Note<span class="badge" id="noteBadge" style="display:none"></span></button>
+<div id="notePanel" role="dialog" aria-label="Playtest notes">
+  <h3>Playtest note</h3>
+  <div class="tiny">Jot anything: bugs, ideas, "this felt slow". Your coins, pattern and time played are attached automatically.</div>
+  <div class="two">
+    <input id="noteName" placeholder="Your name" maxlength="40">
+    <select id="noteType"><option>Idea</option><option>Bug</option><option>Balance / pacing</option><option>Confusing</option><option>Liked it</option><option>Other</option></select>
+  </div>
+  <textarea id="noteText" placeholder="What did you notice?"></textarea>
+  <div class="btns">
+    <button class="buy" id="noteSave">Save note</button>
+    <button class="ghost" id="noteClose">Close</button>
+  </div>
+  <div id="noteMsg"></div>
+  <div style="margin-top:10px;border-top:2px dashed var(--line);padding-top:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">Your notes</b><span class="tiny" id="noteCount"></span></div>
+    <div class="tiny">Saved notes stay in this browser until you send them. Sending opens GitHub with the note filled in; just press <b>Create</b> (free GitHub account needed).</div>
+    <div class="btns">
+      <button class="buy" id="noteSendAll">Send unsent to GitHub</button>
+      <button class="ghost" id="noteCopy">Copy all</button>
+    </div>
+    <div id="noteList"></div>
+  </div>
+</div>
 
 <script>
 // ============================================================
@@ -294,7 +335,7 @@ function tick(now){
   requestAnimationFrame(tick);
 }
 document.getElementById("sewBtn").addEventListener("click",sew);
-document.addEventListener("keydown",e=>{ if(e.code==="Space"){ e.preventDefault(); } });
+document.addEventListener("keydown",e=>{ if(e.code==="Space" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); } });
 document.getElementById("offlineOk").onclick=()=>document.getElementById("offline").style.display="none";
 document.getElementById("resetBtn").onclick=()=>{ localStorage.removeItem(SAVE_KEY); S=freshState(); render(); };
 setInterval(save,5000);
@@ -302,6 +343,96 @@ window.addEventListener("beforeunload",save);
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); else { load(); applyOffline(); last=performance.now(); } });
 load(); render(); applyOffline();
 requestAnimationFrame(tick);
+// ============================================================
+// PLAYTEST NOTES (prototype only). Notes are kept in localStorage and
+// sent to GitHub Issues via a prefilled "new issue" link, so both
+// testers' notes end up in one shared list with no server needed.
+// ============================================================
+const NOTES_KEY = "tailorIdleNotes_v1";
+const NOTE_NAME_KEY = "tailorIdleNoteName";
+const ISSUE_URL = "https://github.com/jrkline1116/idle-tailor-shop/issues/new";
+const NOTE_LABEL = "playtest-note";
+if(!S.playSeconds) S.playSeconds = 0;
+setInterval(()=>{ if(!document.hidden) S.playSeconds=(S.playSeconds||0)+1; },1000);
+let NOTES = [];
+try{ NOTES = JSON.parse(localStorage.getItem(NOTES_KEY)||"[]"); }catch(e){ NOTES=[]; }
+function saveNotes(){ try{ localStorage.setItem(NOTES_KEY, JSON.stringify(NOTES)); }catch(e){} }
+function dur(sec){ sec=Math.floor(sec); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60); return (h?h+"h ":"")+m+"m"; }
+function gameSnapshot(){
+  const helpers = HELPERS.filter(h=>S.helpers[h.id]).map(h=>`${h.name} ×${S.helpers[h.id]}`).join(", ") || "none";
+  const ups = UPGRADES.filter(u=>S.upgrades[u.id]).map(u=>u.name).join(", ") || "none";
+  return {
+    played: dur(S.playSeconds||0),
+    coins: fmt(Math.floor(S.coins)),
+    perSec: fmt(coinsPerSec()),
+    pattern: pat().name,
+    totalEarned: fmt(S.totalEarned),
+    helpers, upgrades: ups,
+    device: navigator.userAgent
+  };
+}
+function noteToText(n){
+  const g=n.game;
+  return `**${n.type}** from ${n.name||"anonymous"} · ${new Date(n.time).toLocaleString()}\n\n${n.text}\n\n`+
+    `<details><summary>Game state</summary>\n\n- Time played: ${g.played}\n- Coins: ${g.coins} (${g.perSec}/sec)\n- Pattern on bench: ${g.pattern}\n- Total earned: ${g.totalEarned}\n- Helpers: ${g.helpers}\n- Upgrades: ${g.upgrades}\n- Device: ${g.device}\n</details>`;
+}
+function openIssue(notes){
+  const first = notes[0];
+  const short = first.text.replace(/\s+/g," ").slice(0,60);
+  const title = notes.length===1 ? `[Note] ${first.type}: ${short}` : `[Note] ${notes.length} playtest notes from ${first.name||"anonymous"}`;
+  let body = notes.map(noteToText).join("\n\n---\n\n");
+  if(body.length>6000) body = body.slice(0,6000)+"\n\n(cut short, too long for one link; send the rest separately)";
+  const url = `${ISSUE_URL}?title=${encodeURIComponent(title)}&labels=${encodeURIComponent(NOTE_LABEL)}&body=${encodeURIComponent(body)}`;
+  window.open(url, "_blank", "noopener");
+  notes.forEach(n=>n.sent=true); saveNotes(); renderNotes();
+}
+function esc(t){ return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function renderNotes(){
+  const unsent = NOTES.filter(n=>!n.sent).length;
+  const b=document.getElementById("noteBadge"); b.textContent=unsent; b.style.display=unsent?"":"none";
+  document.getElementById("noteCount").textContent = NOTES.length ? `${NOTES.length} saved · ${unsent} unsent` : "none yet";
+  document.getElementById("noteSendAll").disabled = !unsent;
+  document.getElementById("noteList").innerHTML = NOTES.slice().reverse().map(n=>`
+    <div class="noteItem ${n.sent?"sent":""}">
+      <div class="meta">${esc(n.type)} · ${new Date(n.time).toLocaleString()} · ${esc(n.game.played)} played · ${n.sent?"sent ✓":"not sent"}</div>
+      <div>${esc(n.text)}</div>
+      <div style="margin-top:4px"><a class="reset" onclick="sendOne(${n.time})">${n.sent?"send again":"send to GitHub"}</a> · <a class="reset" onclick="deleteNote(${n.time})">delete</a></div>
+    </div>`).join("");
+}
+function sendOne(t){ const n=NOTES.find(x=>x.time===t); if(n) openIssue([n]); }
+function deleteNote(t){ NOTES=NOTES.filter(x=>x.time!==t); saveNotes(); renderNotes(); }
+function toggleNotes(show){
+  const p=document.getElementById("notePanel");
+  show = show ?? p.style.display!=="block";
+  p.style.display = show?"block":"none";
+  if(show){ renderNotes(); document.getElementById("noteText").focus(); }
+}
+document.getElementById("noteName").value = localStorage.getItem(NOTE_NAME_KEY)||"";
+document.getElementById("noteFab").onclick=()=>toggleNotes();
+document.getElementById("noteClose").onclick=()=>toggleNotes(false);
+document.getElementById("noteSave").onclick=()=>{
+  const ta=document.getElementById("noteText"), text=ta.value.trim();
+  const msg=document.getElementById("noteMsg");
+  if(!text){ msg.textContent="Type something first."; return; }
+  const name=document.getElementById("noteName").value.trim();
+  localStorage.setItem(NOTE_NAME_KEY,name);
+  NOTES.push({time:Date.now(), name, type:document.getElementById("noteType").value, text, game:gameSnapshot(), sent:false});
+  saveNotes(); ta.value=""; msg.textContent="Saved! Keep playing, send them whenever you like.";
+  setTimeout(()=>msg.textContent="",3000); renderNotes();
+};
+document.getElementById("noteSendAll").onclick=()=>{ const u=NOTES.filter(n=>!n.sent); if(u.length) openIssue(u); };
+document.getElementById("noteCopy").onclick=()=>{
+  const txt = NOTES.map(noteToText).join("\n\n---\n\n");
+  const msg=document.getElementById("noteMsg");
+  navigator.clipboard.writeText(txt).then(()=>msg.textContent="Copied all notes to clipboard.",()=>msg.textContent="Couldn't copy; your browser blocked it.");
+};
+document.getElementById("noteText").addEventListener("keydown",e=>{ if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)) document.getElementById("noteSave").click(); });
+document.addEventListener("keydown",e=>{
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if(e.key==="Escape") toggleNotes(false);
+  else if(!typing && (e.key==="n"||e.key==="N")){ e.preventDefault(); toggleNotes(true); }
+});
+renderNotes();
 </script>
 </body>
 </html>
