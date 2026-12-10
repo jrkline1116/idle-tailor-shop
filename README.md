@@ -6,7 +6,9 @@ An idle game about running a tailor shop, planned for release on Steam. You sew 
 
 **https://jrkline1116.github.io/idle-tailor-shop/**
 
-It runs in any web browser, on a computer or a phone. No install, no account. Your progress saves in your browser, and the shop keeps earning a little while you're away.
+It runs in any web browser, on a computer or a phone. No install, no account. Your progress saves in your browser, and the shop keeps earning while you're away (up to 8 hours, more with upgrades).
+
+**New in v0.3: New Boutique.** Once your shop has earned 1 million coins, you can sell it and start over in a new city. You keep **Reputation ⭐**, which makes everything earn more (+2% per point) and buys permanent **Craft skills**.
 
 This is an early, rough prototype to test whether the basic loop is fun. The art, numbers and names are all placeholders.
 
