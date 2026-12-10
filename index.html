@@ -49,6 +49,32 @@
   #skills{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
   @media (max-width:900px){#skills{grid-template-columns:1fr}}
   .pop .card ul{text-align:left;font-size:14px;padding-left:18px}
+  /* ---- meta: daily orders, goals, decor, cash shop (v0.4) ---- */
+  .hbtn{font-family:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer;margin-left:8px}
+  .btnCount{font-weight:bold;color:var(--accent2);font-size:15px}
+  #metaPanel{display:grid;grid-template-columns:1fr 1.4fr 1.4fr;gap:16px;margin-top:16px}
+  @media (max-width:900px){#metaPanel{grid-template-columns:1fr}}
+  .bar.small{height:8px;margin:4px 0}
+  .tag{font-size:10px;font-weight:normal;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px}
+  #storefront{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:linear-gradient(#f3e2c9,#e9d3b4);border:3px solid #b98a5c;border-radius:10px;padding:10px 6px;margin-bottom:8px}
+  .slot{background:#fffaf2;border:1px solid var(--line);border-radius:8px;text-align:center;padding:6px 2px;cursor:pointer;min-height:86px}
+  .slot:hover{outline:2px solid var(--accent2)}
+  .slot.empty{opacity:.6;border-style:dashed}
+  .slot.fx{box-shadow:0 0 0 2px #e6c15a inset}
+  .slot .ico{font-size:30px;line-height:1.2}
+  .slot .sname{font-size:11px;font-weight:bold}
+  #recipes{max-height:420px;overflow:auto}
+  #goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+  .goal{border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;font-size:13px}
+  .goal .name{font-weight:bold}
+  .goal .desc{font-size:12px;color:var(--muted)}
+  .goal.done{background:#f1f7ee;border-color:#bcd6b5}
+  .pop .card.wide{max-width:520px;text-align:left;max-height:85vh;overflow:auto}
+  .testBanner{background:#fff3cd;border:1px solid #e6c15a;border-radius:8px;padding:8px;font-size:12px;margin:8px 0}
+  button.cashbtn{background:var(--accent);border-color:var(--accent)}
+  #toasts{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center}
+  .toast{background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,.25);animation:tin .25s ease-out}
+  @keyframes tin{from{transform:translateY(-10px);opacity:0}}
   /* ---- playtest notes ---- */
   #noteFab{position:fixed;right:18px;bottom:18px;z-index:50;font-family:inherit;font-size:16px;padding:12px 16px;border-radius:999px;border:none;background:var(--ink);color:#fff;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
   #noteFab .badge{background:var(--accent);border-radius:999px;padding:1px 7px;margin-left:6px;font-size:12px}
@@ -68,8 +94,8 @@
 </head>
 <body>
 <header>
-  <div><h1>🧵 Stitch &amp; Sons</h1><div class="small">An idle tailor shop · prototype v0.3 · <span id="boutiqueName">Boutique #1</span></div></div>
-  <div class="small">Saves automatically · <a class="reset" id="resetBtn">reset save</a></div>
+  <div><h1>🧵 Stitch &amp; Sons</h1><div class="small">An idle tailor shop · prototype v0.4 · <span id="boutiqueName">Boutique #1</span></div></div>
+  <div class="small"><span class="btnCount" id="buttons" title="Buttons: earned from daily orders, goals and lucky finds while sewing by hand. Spent on special items. Kept forever.">0 🔘</span><button class="hbtn" id="cashBtn">💳 Shop</button><br>Saves automatically · <a class="reset" id="resetBtn">reset save</a></div>
 </header>
 
 <div class="wrap">
@@ -112,7 +138,56 @@
       <div id="skills"></div>
     </div>
   </section>
+
+  <div id="metaPanel">
+    <section class="panel">
+      <h2>Today's orders</h2>
+      <div id="daily"></div>
+    </section>
+    <section class="panel">
+      <h2>Your shop</h2>
+      <div id="storefront"></div>
+      <div class="tiny" id="decorBonus"></div>
+    </section>
+    <section class="panel">
+      <h2>Special items</h2>
+      <div class="tiny" style="margin:-6px 0 8px" id="benchInfo"></div>
+      <div id="recipes"></div>
+    </section>
+  </div>
+  <section class="panel" style="margin-top:16px">
+    <h2>Goals <span class="tiny" id="goalCount" style="text-transform:none;letter-spacing:0"></span></h2>
+    <div class="tiny" style="margin:-6px 0 8px">Long-term goals. Each one pays 🔘 Buttons, and some reveal a secret special item recipe. Kept forever.</div>
+    <div id="goals"></div>
+  </section>
 </div>
+
+<div class="pop" id="slotPop"><div class="card wide">
+  <h3 id="slotTitle"></h3>
+  <div id="slotList"></div>
+  <div style="text-align:right;margin-top:8px"><button class="ghost" onclick="closePop('slotPop')">Close</button></div>
+</div></div>
+
+<div class="pop" id="cashPop"><div class="card wide">
+  <h3>💳 Shop</h3>
+  <div class="testBanner"><b>Test shop.</b> This is a prototype: nothing here charges real money. Buying just gives you the item so we can see how it feels.</div>
+  <div id="cashList"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+    <a class="reset" onclick="undoCash()">undo all test purchases</a>
+    <button class="ghost" onclick="closePop('cashPop')">Close</button>
+  </div>
+</div></div>
+
+<div class="pop" id="cashConfirm" style="z-index:55"><div class="card">
+  <h3>Test purchase</h3>
+  <p id="cashConfirmText"></p>
+  <p class="tiny">Prototype only: <b>no real money will be charged.</b></p>
+  <div style="display:flex;gap:8px;justify-content:center">
+    <button class="buy cashbtn" onclick="grantCash()">Buy (free test)</button>
+    <button class="ghost" onclick="closePop('cashConfirm')">Cancel</button>
+  </div>
+</div></div>
+<div id="toasts"></div>
 
 <div class="pop" id="prestigePop"><div class="card">
   <h3>Sell this shop and move on?</h3>
@@ -228,11 +303,15 @@ function freshState(){
   return {coins:0, totalEarned:0, totalGarments:0, clicks:0, stitchProgress:0,
           pattern:"hanky", learned:{hanky:true}, helpers:{}, upgrades:{}, lastSeen:Date.now(),
           // kept across boutiques (prestige):
-          saveVersion:2, rep:0, repSpent:0, skills:{}, lifetimeEarned:0, boutiques:1, playSeconds:0};
+          saveVersion:3, rep:0, repSpent:0, skills:{}, lifetimeEarned:0, boutiques:1, playSeconds:0,
+          // v0.4 meta systems (also kept across boutiques):
+          buttons:0, life:{garments:0, crafted:0, quests:0}, daily:{date:"", list:[], bonus:false},
+          decor:{owned:{}, placed:{}, crafting:[]}, goalsDone:{}, cash:{}};
 }
 let S = freshState();
 // Everything not listed here is wiped when you open a new boutique.
-const KEEP_ON_PRESTIGE = ["saveVersion","rep","repSpent","skills","lifetimeEarned","boutiques","playSeconds","clicks"];
+const KEEP_ON_PRESTIGE = ["saveVersion","rep","repSpent","skills","lifetimeEarned","boutiques","playSeconds","clicks",
+  "buttons","life","daily","decor","goalsDone","cash"];
 
 // ============================================================
 // DERIVED NUMBERS
@@ -244,17 +323,19 @@ function repSpendable(){ return S.rep - S.repSpent; }
 function repFor(lifetime){ return Math.floor(REP_SCALE*Math.sqrt(lifetime/1e6)); }
 function pendingRep(){ return Math.max(0, repFor(S.lifetimeEarned) - S.rep); }
 function canPrestige(){ return S.totalEarned>=PRESTIGE_UNLOCK && pendingRep()>0; }
-function offlineCapHours(){ return OFFLINE_CAP_HOURS + 4*skill("foreman"); }
+function offlineCapHours(){ return OFFLINE_CAP_HOURS + 4*skill("foreman") + decorAway(); }
+function baseOfflineRate(){ return OFFLINE_RATE; }
+function offlineRate(){ return hasCash("nightshift") ? 1 : baseOfflineRate(); } // Moonlight Pass (cash shop) = full rate
 function cityName(){ return CITIES[(S.boutiques-1)%CITIES.length]; }
 function helperCost(h){ return Math.ceil(h.cost * Math.pow(COST_GROWTH, S.helpers[h.id]||0)); }
-function helperMult(id){ let m=1; for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="helper"&&u.target===id) m*=u.mult; return m; }
+function helperMult(id){ let m=1; for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="helper"&&u.target===id) m*=u.mult; return m*decorMult("helper"); }
 function autoSps(){ let t=0; for(const h of HELPERS) t+=(S.helpers[h.id]||0)*h.sps*helperMult(h.id); return t; }
 function clickStitches(){
   let c=Math.pow(2,skill("fingers")), pct=0;
   for(const u of UPGRADES) if(S.upgrades[u.id]){ if(u.type==="click") c*=u.mult; if(u.type==="clickPct") pct+=u.pct; }
-  return c + autoSps()*pct;
+  return c*decorMult("click") + autoSps()*pct;
 }
-function priceMult(){ let m=(1+REP_BONUS*S.rep)*(1+0.25*skill("embroid")); for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="price") m*=u.mult; return m; }
+function priceMult(){ let m=(1+REP_BONUS*S.rep)*(1+0.25*skill("embroid")); for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="price") m*=u.mult; return m*decorMult("price"); }
 function coinsPerStitch(){ const p=pat(); return p.price*priceMult()/p.stitches; }
 function coinsPerSec(){ return autoSps()*coinsPerStitch(); }
 
@@ -269,12 +350,13 @@ function addStitches(n){
     S.stitchProgress -= done*p.stitches;
     const earned = done*p.price*priceMult();
     S.coins += earned; S.totalEarned += earned; S.lifetimeEarned += earned; S.totalGarments += done;
+    S.life.garments += done; track("garment",done); track("coins",earned);
     return earned;
   }
   return 0;
 }
 function sew(ev){
-  S.clicks++;
+  S.clicks++; track("click"); luckyRoll(ev);
   const earned = addStitches(clickStitches());
   if(earned>0) floatText("+"+fmt(earned), ev);
   render();
@@ -282,17 +364,17 @@ function sew(ev){
 function hire(id){
   const h=HELPERS.find(x=>x.id===id), c=helperCost(h);
   if(S.coins<c) return;
-  S.coins-=c; S.helpers[id]=(S.helpers[id]||0)+1; render(true);
+  S.coins-=c; S.helpers[id]=(S.helpers[id]||0)+1; track("hire"); render(true);
 }
 function buyUpgrade(id){
   const u=UPGRADES.find(x=>x.id===id);
   if(S.upgrades[id]||S.coins<u.cost||!upgradeVisible(u)) return;
-  S.coins-=u.cost; S.upgrades[id]=true; render(true);
+  S.coins-=u.cost; S.upgrades[id]=true; track("upgrade"); render(true);
 }
 function patternAction(id){
   const p=PATTERNS.find(x=>x.id===id);
   if(S.learned[id]){ if(S.pattern!==id){ S.pattern=id; S.stitchProgress=0; } }
-  else if(S.coins>=p.learn){ S.coins-=p.learn; S.learned[id]=true; S.pattern=id; S.stitchProgress=0; }
+  else if(S.coins>=p.learn){ S.coins-=p.learn; S.learned[id]=true; S.pattern=id; S.stitchProgress=0; track("upgrade"); }
   render(true);
 }
 function buySkill(id){
@@ -333,14 +415,15 @@ function applyOffline(){
   const secs = Math.min((Date.now()-S.lastSeen)/1000, offlineCapHours()*3600);
   if(secs<30 || autoSps()<=0) return;
   const before=S.coins;
-  addStitches(autoSps()*secs*OFFLINE_RATE);
+  addStitches(autoSps()*secs*offlineRate());
   const gained=S.coins-before;
   if(gained<=0) return;
   const h=Math.floor(secs/3600), m=Math.floor(secs%3600/60);
   const capped = (Date.now()-S.lastSeen)/1000 > offlineCapHours()*3600;
   document.getElementById("offlineText").textContent =
     `Your staff kept sewing for ${h?h+"h ":""}${m}m while you were away and earned ${fmt(gained)} coins.`+
-    (capped?` (They stop after ${offlineCapHours()}h, so check in before then.)`:"");
+    (capped?` (They stop after ${offlineCapHours()}h, so check in before then.)`:"")+
+    (offlineRate()<1?` While the shop is closed it earns ${Math.round(offlineRate()*100)}% of its normal rate.`:" 🌙 Moonlight Pass: full rate while away.");
   document.getElementById("offline").style.display="flex";
 }
 
@@ -355,6 +438,10 @@ function load(){
     if(!old.saveVersion){ // v0.2 save (before prestige): its earnings so far count toward Reputation
       old.lifetimeEarned = old.totalEarned||0;
       old.saveVersion = 2;
+    }
+    if(old.saveVersion<3){ // v0.3 save: garments so far count toward goals
+      old.life = {garments:old.totalGarments||0, crafted:0, quests:0};
+      old.saveVersion = 3;
     }
     S=Object.assign(freshState(),old);
   }catch(e){}
@@ -436,7 +523,9 @@ function render(){
   document.getElementById("stats").innerHTML=`<br>Garments sold: ${fmt(S.totalGarments)}<br>Earned in this boutique: ${fmt(S.totalEarned)}`+
     (S.boutiques>1?`<br>Earned in all boutiques: ${fmt(S.lifetimeEarned)}`:"")+`<br>Clicks: ${fmt(S.clicks)}<br>Max time away: ${offlineCapHours()}h`;
   renderPrestige();
+  const t=performance.now(); if(t-lastMeta>250){ lastMeta=t; renderMeta(); }
 }
+let lastMeta=0;
 function renderPrestige(){
   document.getElementById("boutiqueName").textContent=`Boutique #${S.boutiques} · ${cityName()}`;
   const panel=document.getElementById("prestigePanel");
@@ -465,6 +554,277 @@ function renderPrestige(){
 }
 
 // ============================================================
+// META SYSTEMS (v0.4): daily orders, goals, special items (shop decor),
+// and a pretend cash shop. Everything here is kept across boutiques.
+// Buttons 🔘 are the second currency: earned from daily orders, goals and
+// lucky finds while sewing by hand (active play), never from idle time.
+// ============================================================
+const LUCKY_CHANCE = 0.03;     // chance per hand click to find a 🔘 (prototype guess)
+const DAILY_COUNT = 3;
+const DAILY_ALL_BONUS = 10;    // extra 🔘 for finishing all of today's orders
+const DAILY_POOL = [
+  // stat = which counter moves it; target(state) is rolled once at the start of the day
+  {id:"clicks",  stat:"click",   reward:5,  target:()=>300,                                             text:n=>`Sew ${fmt(n)} stitches by hand`},
+  {id:"garments",stat:"garment", reward:6,  target:()=>Math.max(30, Math.round(autoSps()/pat().stitches*900)), text:n=>`Sell ${fmt(n)} garments`},
+  {id:"coins",   stat:"coins",   reward:8,  target:()=>Math.max(500, Math.round(coinsPerSec()*1800)),   text:n=>`Earn ${fmt(n)} coins`},
+  {id:"hire",    stat:"hire",    reward:6,  target:()=>5,                                               text:n=>`Hire ${n} helpers`},
+  {id:"upgrade", stat:"upgrade", reward:6,  target:()=>1,                                               text:()=>`Buy an upgrade or learn a pattern`},
+  {id:"craft",   stat:"craft",   reward:8,  target:()=>1,                                               text:()=>`Start crafting a special item`},
+  {id:"lucky",   stat:"lucky",   reward:5,  target:()=>2,                                               text:n=>`Find ${n} lucky buttons while sewing by hand`},
+];
+// Shop slots: one special item can stand in each.
+const SLOTS = [
+  {id:"window", name:"Window"}, {id:"wall", name:"Wall"}, {id:"counter", name:"Counter"},
+  {id:"floor", name:"Floor"}, {id:"ceiling", name:"Ceiling"},
+];
+// Special items. effect: price/helper/click = multiplier while placed; away = +hours max time away.
+// No effect = purely decorative. unlock = goal id that reveals the recipe (none = known from the start).
+const DECOR = [
+  {id:"flowers",   slot:"window",  icon:"🌷", name:"Flower Box",        buttons:5,  mins:2,  desc:"Purely for looks."},
+  {id:"mannequin", slot:"window",  icon:"🧍", name:"Dressed Mannequin", buttons:25, mins:20, effect:{price:1.10}, unlock:"helpers10"},
+  {id:"neon",      slot:"window",  icon:"🌟", name:"Neon OPEN Sign",    buttons:60, mins:60, desc:"Purely for looks. Very bright.", unlock:"allSlots"},
+  {id:"frame",     slot:"wall",    icon:"🖼️", name:"Framed Pattern",    buttons:5,  mins:2,  desc:"Purely for looks."},
+  {id:"clock",     slot:"wall",    icon:"🕰️", name:"Grandfather Clock", buttons:30, mins:30, effect:{away:2}, unlock:"clicks1k"},
+  {id:"mirror",    slot:"wall",    icon:"🪞", name:"Fitting Mirror",    buttons:40, mins:45, effect:{price:1.15}, unlock:"boutique2"},
+  {id:"curtains",  slot:"wall",    icon:"🎭", name:"Velvet Curtains",   buttons:35, mins:40, desc:"Purely for looks. Very plush.", unlock:"waist"},
+  {id:"pins",      slot:"counter", icon:"📍", name:"Tomato Pincushion", buttons:5,  mins:2,  desc:"Purely for looks."},
+  {id:"bell",      slot:"counter", icon:"🛎️", name:"Brass Service Bell",buttons:20, mins:15, effect:{click:1.5}, unlock:"garments1k"},
+  {id:"shears",    slot:"counter", icon:"✂️", name:"Golden Shears",     buttons:80, mins:90, effect:{price:1.25}, unlock:"earn1b"},
+  {id:"rug",       slot:"floor",   icon:"🧶", name:"Rag Rug",           buttons:5,  mins:2,  desc:"Purely for looks."},
+  {id:"gramophone",slot:"floor",   icon:"🎶", name:"Gramophone",        buttons:30, mins:30, effect:{helper:1.15}, unlock:"helpers50"},
+  {id:"cat",       slot:"floor",   icon:"🐈", name:"Shop Cat",          buttons:20, mins:20, desc:"Purely for looks. Sleeps on the fabric.", unlock:"quests10"},
+  {id:"goldmachine",slot:"floor",  icon:"🏆", name:"Gilded Sewing Machine", buttons:0, mins:0, desc:"Purely for looks. Supporter Pack thank-you.", cash:"supporter"},
+  {id:"lanterns",  slot:"ceiling", icon:"🏮", name:"Paper Lanterns",    buttons:5,  mins:2,  desc:"Purely for looks."},
+  {id:"chandelier",slot:"ceiling", icon:"💎", name:"Crystal Chandelier",buttons:100,mins:120,effect:{price:1.2,helper:1.1}, unlock:"gown"},
+];
+// Long-term goals. check(S) => [current, target]. reward 🔘; unlocks a recipe if a DECOR row names it.
+const GOALS = [
+  {id:"garments10",  name:"First Sale",       reward:3,  check:()=>[S.life.garments,10],   text:"Sell 10 garments"},
+  {id:"clicks1k",    name:"Calloused Thumb",  reward:5,  check:()=>[S.clicks,1000],        text:"Sew 1,000 stitches by hand"},
+  {id:"helpers10",   name:"Small Team",       reward:5,  check:()=>[totalHelpers(),10],    text:"Have 10 helpers at once"},
+  {id:"shirt",       name:"Shirt Maker",      reward:5,  check:()=>[S.learned.shirt?1:0,1],text:"Learn the Shirt pattern"},
+  {id:"garments1k",  name:"Busy Bench",       reward:10, check:()=>[S.life.garments,1000], text:"Sell 1,000 garments (all boutiques)"},
+  {id:"craft3",      name:"Decorator",        reward:10, check:()=>[S.life.crafted,3],     text:"Craft 3 special items"},
+  {id:"earn1m",      name:"Millionaire",      reward:10, check:()=>[S.lifetimeEarned,1e6], text:"Earn 1M coins (all boutiques)"},
+  {id:"helpers50",   name:"Proper Workshop",  reward:15, check:()=>[totalHelpers(),50],    text:"Have 50 helpers at once"},
+  {id:"quests10",    name:"Dependable",       reward:15, check:()=>[S.life.quests,10],     text:"Finish 10 daily orders"},
+  {id:"boutique2",   name:"Going Places",     reward:20, check:()=>[S.boutiques,2],        text:"Open a second boutique"},
+  {id:"waist",       name:"Waistcoat Wizard", reward:15, check:()=>[S.learned.waist?1:0,1],text:"Learn the Waistcoat pattern"},
+  {id:"allSlots",    name:"Fully Furnished",  reward:30, check:()=>[SLOTS.filter(s=>S.decor.placed[s.id]).length,SLOTS.length], text:"Put an item in every shop slot"},
+  {id:"clicks10k",   name:"Iron Thumb",       reward:20, check:()=>[S.clicks,10000],       text:"Sew 10,000 stitches by hand"},
+  {id:"garments10k", name:"Factory Floor",    reward:25, check:()=>[S.life.garments,1e4],  text:"Sell 10,000 garments (all boutiques)"},
+  {id:"earn1b",      name:"Tycoon",           reward:30, check:()=>[S.lifetimeEarned,1e9], text:"Earn 1B coins (all boutiques)"},
+  {id:"gown",        name:"Couturier",        reward:40, check:()=>[S.learned.gown?1:0,1], text:"Learn the Ball Gown pattern"},
+  {id:"boutique5",   name:"Fashion Empire",   reward:50, check:()=>[S.boutiques,5],        text:"Open your fifth boutique"},
+  {id:"quests50",    name:"Pillar of the Street", reward:40, check:()=>[S.life.quests,50], text:"Finish 50 daily orders"},
+];
+// Pretend cash shop. NOTHING IS CHARGED in the prototype; buying just grants the item.
+// In the Steam build these become Steam DLC / in-game purchases (see design doc).
+const CASH_ITEMS = [
+  {id:"nightshift", name:"Moonlight Pass", price:"$2.99", once:true, icon:"🌙",
+   desc:()=>`Your shop earns at its full rate while you're away (normally ${Math.round(baseOfflineRate()*100)}%). One-time, permanent.`},
+  {id:"bench2",     name:"Second Craft Bench", price:"$1.99", once:true, icon:"🪡", desc:()=>"Craft two special items at the same time. One-time, permanent."},
+  {id:"supporter",  name:"Supporter Pack", price:"$2.99", once:true, icon:"🏆", desc:()=>"Says thanks to the tailor. Adds the Gilded Sewing Machine (looks only) to your shop."},
+  {id:"pouch",      name:"Pouch of Buttons", price:"$0.99", icon:"🔘", grant:50,  desc:()=>"50 🔘 for crafting special items."},
+  {id:"jar",        name:"Jar of Buttons",   price:"$4.99", icon:"🫙", grant:300, desc:()=>"300 🔘 for crafting special items. Best value."},
+];
+
+// ---------- derived ----------
+function totalHelpers(){ return Object.values(S.helpers).reduce((a,b)=>a+b,0); }
+function placedItems(){ return Object.values(S.decor.placed).map(id=>DECOR.find(d=>d.id===id)).filter(Boolean); }
+function decorMult(kind){ let m=1; for(const d of placedItems()) if(d.effect&&d.effect[kind]) m*=d.effect[kind]; return m; }
+function decorAway(){ let h=0; for(const d of placedItems()) if(d.effect&&d.effect.away) h+=d.effect.away; return h; }
+function hasCash(id){ return !!S.cash[id]; }
+function craftBenches(){ return hasCash("bench2")?2:1; }
+function recipeKnown(d){ return d.cash ? hasCash(d.cash) : (!d.unlock || S.goalsDone[d.unlock]); }
+function effectText(d){
+  if(!d.effect) return d.desc;
+  const e=d.effect, p=[];
+  if(e.price) p.push(`garments sell for +${Math.round((e.price-1)*100)}%`);
+  if(e.helper) p.push(`helpers sew +${Math.round((e.helper-1)*100)}%`);
+  if(e.click) p.push(`clicks sew +${Math.round((e.click-1)*100)}%`);
+  if(e.away) p.push(`+${e.away}h max time away`);
+  return "While on display: "+p.join(", ")+".";
+}
+
+// ---------- counters (called from the core game) ----------
+function track(stat,n=1){
+  rollDaily();
+  for(const q of S.daily.list) if(q.stat===stat && !q.claimed) q.progress=Math.min(q.target,q.progress+n);
+}
+function luckyRoll(ev){
+  if(Math.random()<LUCKY_CHANCE){ S.buttons++; track("lucky"); floatText("🔘 lucky button!",ev); }
+}
+
+// ---------- daily orders ----------
+function todayKey(){ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+function seeded(str){ let h=2166136261; for(const c of str){ h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return ()=>{ h^=h<<13; h^=h>>>17; h^=h<<5; return (h>>>0)/4294967296; }; }
+function rollDaily(){
+  const key=todayKey();
+  if(S.daily.date===key) return;
+  const rnd=seeded(key), pool=DAILY_POOL.slice(), list=[];
+  while(list.length<DAILY_COUNT){ const q=pool.splice(Math.floor(rnd()*pool.length),1)[0];
+    list.push({id:q.id, stat:q.stat, target:q.target(), progress:0, claimed:false}); }
+  S.daily={date:key, list, bonus:false};
+}
+function claimDaily(i){
+  const q=S.daily.list[i], def=DAILY_POOL.find(x=>x.id===q.id);
+  if(!q || q.claimed || q.progress<q.target) return;
+  q.claimed=true; S.buttons+=def.reward; S.life.quests++;
+  floatText(`+${def.reward} 🔘`);
+  if(!S.daily.bonus && S.daily.list.every(x=>x.claimed)){ S.daily.bonus=true; S.buttons+=DAILY_ALL_BONUS; floatText(`All orders done! +${DAILY_ALL_BONUS} 🔘`); }
+  save(); renderMeta();
+}
+
+// ---------- goals ----------
+function checkGoals(){
+  for(const g of GOALS){
+    if(S.goalsDone[g.id]) continue;
+    const [c,t]=g.check(); if(c<t) continue;
+    S.goalsDone[g.id]=true; S.buttons+=g.reward;
+    const rec=DECOR.find(d=>d.unlock===g.id);
+    toast(`🏅 Goal done: <b>${g.name}</b> · +${g.reward} 🔘`+(rec?`<br>New recipe: ${rec.icon} ${rec.name}`:""));
+  }
+}
+
+// ---------- crafting & placing ----------
+function craft(id){
+  const d=DECOR.find(x=>x.id===id);
+  if(!d || S.decor.owned[id] || !recipeKnown(d) || S.buttons<d.buttons) return;
+  if(S.decor.crafting.some(c=>c.id===id) || S.decor.crafting.length>=craftBenches()) return;
+  S.buttons-=d.buttons;
+  S.decor.crafting.push({id, end:Date.now()+d.mins*60000});
+  track("craft"); save(); renderMeta(true);
+}
+function finishCrafts(){
+  const now=Date.now(); let changed=false;
+  S.decor.crafting=S.decor.crafting.filter(c=>{
+    if(c.end>now) return true;
+    const d=DECOR.find(x=>x.id===c.id);
+    S.decor.owned[c.id]=true; S.life.crafted++; changed=true;
+    if(!S.decor.placed[d.slot]) S.decor.placed[d.slot]=d.id; // auto-place in an empty slot
+    toast(`${d.icon} <b>${d.name}</b> is finished!`);
+    return false;
+  });
+  if(changed){ save(); renderMeta(true); }
+}
+function place(slot,id){
+  if(id && !S.decor.owned[id]) return;
+  if(id) S.decor.placed[slot]=id; else delete S.decor.placed[slot];
+  closePop("slotPop"); save(); render(); renderMeta(true);
+}
+function openSlot(slot){
+  const owned=DECOR.filter(d=>d.slot===slot && S.decor.owned[d.id]);
+  const s=SLOTS.find(x=>x.id===slot);
+  document.getElementById("slotTitle").textContent=`${s.name}: choose an item`;
+  document.getElementById("slotList").innerHTML = (owned.length? owned.map(d=>`
+    <div class="row ${S.decor.placed[slot]===d.id?"active":""}"><div class="owned">${d.icon}</div><div class="info"><div class="name">${d.name}</div>
+    <div class="desc">${effectText(d)}</div></div>
+    <button class="buy" onclick="place('${slot}','${d.id}')" ${S.decor.placed[slot]===d.id?"disabled":""}>${S.decor.placed[slot]===d.id?"Here now":"Put here"}</button></div>`).join("")
+    : `<p class="tiny">You haven't crafted anything for this spot yet. Craft one in Special items.</p>`)
+    + (S.decor.placed[slot]?`<button class="ghost" onclick="place('${slot}',null)">Leave it empty</button>`:"");
+  document.getElementById("slotPop").style.display="flex";
+}
+
+// ---------- pretend cash shop ----------
+function openCash(){ renderCash(); document.getElementById("cashPop").style.display="flex"; }
+let pendingCash=null;
+function buyCash(id){
+  const c=CASH_ITEMS.find(x=>x.id===id);
+  if(c.once && hasCash(id)) return;
+  pendingCash=id;
+  document.getElementById("cashConfirmText").innerHTML=`Buy <b>${c.icon} ${c.name}</b> for <b>${c.price}</b>?`;
+  document.getElementById("cashConfirm").style.display="flex";
+}
+function grantCash(){
+  const id=pendingCash; pendingCash=null; closePop("cashConfirm");
+  const c=CASH_ITEMS.find(x=>x.id===id); if(!c || (c.once && hasCash(id))) return;
+  S.cash[id]=(S.cash[id]||0)+1;
+  if(c.grant) S.buttons+=c.grant;
+  if(id==="supporter"){ S.decor.owned.goldmachine=true; if(!S.decor.placed.floor) S.decor.placed.floor="goldmachine"; }
+  save(); renderCash(); render(); renderMeta(true);
+  toast(`${c.icon} <b>${c.name}</b> added. (Test shop: no money was charged.)`);
+}
+function undoCash(){
+  if(S.cash.supporter){ delete S.decor.owned.goldmachine; if(S.decor.placed.floor==="goldmachine") delete S.decor.placed.floor; }
+  S.cash={}; if(S.decor.crafting.length>1) S.decor.crafting.length=1;
+  save(); renderCash(); render(); renderMeta(true);
+}
+function renderCash(){
+  document.getElementById("cashList").innerHTML = CASH_ITEMS.map(c=>{
+    const owned = c.once && hasCash(c.id);
+    return `<div class="row"><div class="owned">${c.icon}</div><div class="info"><div class="name">${c.name}</div>
+      <div class="desc">${c.desc()}</div></div>
+      <button class="buy cashbtn" onclick="buyCash('${c.id}')" ${owned?"disabled":""}>${owned?"Owned ✓":c.price}</button></div>`;
+  }).join("");
+}
+
+// ---------- small UI helpers ----------
+function closePop(id){ document.getElementById(id).style.display="none"; }
+function toast(html){
+  const el=document.createElement("div"); el.className="toast"; el.innerHTML=html;
+  document.getElementById("toasts").appendChild(el); setTimeout(()=>el.remove(),4500);
+}
+function mins(ms){ const s=Math.max(0,Math.ceil(ms/1000)); const m=Math.floor(s/60); return m>=60?`${Math.floor(m/60)}h ${m%60}m`:m?`${m}m ${s%60}s`:`${s}s`; }
+
+// ---------- render ----------
+let metaSig="";
+function renderMeta(force){
+  rollDaily(); finishCrafts(); checkGoals();
+  document.getElementById("buttons").textContent=`${fmt(S.buttons)} 🔘`;
+  // daily orders
+  const dl=document.getElementById("daily");
+  dl.innerHTML = S.daily.list.map((q,i)=>{
+    const def=DAILY_POOL.find(x=>x.id===q.id), done=q.progress>=q.target;
+    return `<div class="row ${q.claimed?"locked":""}"><div class="info"><div class="name">${def.text(q.target)}</div>
+      <div class="bar small"><div style="width:${100*q.progress/q.target}%"></div></div>
+      <div class="desc">${fmt(Math.floor(q.progress))} / ${fmt(q.target)} · reward ${def.reward} 🔘</div></div>
+      <button class="buy" onclick="claimDaily(${i})" ${done&&!q.claimed?"":"disabled"}>${q.claimed?"Done ✓":done?"Claim":"…"}</button></div>`;
+  }).join("") + `<div class="tiny">${S.daily.bonus?"All done today. New orders tomorrow!":`Finish all ${DAILY_COUNT} for +${DAILY_ALL_BONUS} 🔘 bonus.`} New orders every day at midnight.</div>`;
+  // storefront
+  document.getElementById("storefront").innerHTML = SLOTS.map(s=>{
+    const d=DECOR.find(x=>x.id===S.decor.placed[s.id]);
+    return `<div class="slot ${d?"":"empty"} ${d&&d.effect?"fx":""}" onclick="openSlot('${s.id}')" title="${d?esc(effectText(d)):"Empty"}">
+      <div class="ico">${d?d.icon:"＋"}</div><div class="tiny">${s.name}</div><div class="sname">${d?d.name:"empty"}</div></div>`;
+  }).join("");
+  const bonuses=[];
+  if(decorMult("price")>1) bonuses.push(`+${Math.round((decorMult("price")-1)*100)}% prices`);
+  if(decorMult("helper")>1) bonuses.push(`+${Math.round((decorMult("helper")-1)*100)}% helpers`);
+  if(decorMult("click")>1) bonuses.push(`+${Math.round((decorMult("click")-1)*100)}% clicks`);
+  if(decorAway()) bonuses.push(`+${decorAway()}h time away`);
+  document.getElementById("decorBonus").textContent = bonuses.length?"Shop bonuses: "+bonuses.join(", "):"Click a spot to choose what goes there. Some items give real bonuses, others are just for looks.";
+  // recipes (rebuild only when something changes, but always refresh timers)
+  const sig=JSON.stringify([S.buttons,S.decor.owned,S.goalsDone,S.decor.crafting.length,S.cash]);
+  if(force||sig!==metaSig){
+    metaSig=sig;
+    document.getElementById("recipes").innerHTML = DECOR.filter(d=>!d.cash||hasCash(d.cash)).map(d=>{
+      const known=recipeKnown(d), owned=S.decor.owned[d.id], c=S.decor.crafting.find(x=>x.id===d.id);
+      const goal=GOALS.find(g=>g.id===d.unlock);
+      let btn;
+      if(owned) btn=`<button class="buy" disabled>Owned ✓</button>`;
+      else if(!known) btn=`<button class="buy" disabled>🔒</button>`;
+      else if(c) btn=`<button class="buy" disabled id="ct_${d.id}">…</button>`;
+      else btn=`<button class="buy" onclick="craft('${d.id}')" ${S.buttons>=d.buttons&&S.decor.crafting.length<craftBenches()?"":"disabled"}>${d.buttons} 🔘</button>`;
+      return `<div class="row ${known?"":"locked"}"><div class="owned">${known?d.icon:"❔"}</div><div class="info">
+        <div class="name">${known?d.name:"Secret recipe"} <span class="tag">${SLOTS.find(s=>s.id===d.slot).name}${d.effect?" · bonus":""}</span></div>
+        <div class="desc">${known?effectText(d)+(owned?"":` Takes ${mins(d.mins*60000)}.`):`Unlock: ${goal?goal.text:"?"}`}</div></div>${btn}</div>`;
+    }).join("");
+    // goals
+    const done=GOALS.filter(g=>S.goalsDone[g.id]).length;
+    document.getElementById("goalCount").textContent=`${done} / ${GOALS.length} done`;
+    document.getElementById("goals").innerHTML = GOALS.map(g=>{
+      const [c,t]=g.check(), ok=S.goalsDone[g.id], rec=DECOR.find(d=>d.unlock===g.id);
+      return `<div class="goal ${ok?"done":""}"><div class="name">${ok?"🏅":"○"} ${g.name}</div>
+        <div class="desc">${g.text}</div>
+        ${ok?"":`<div class="bar small"><div style="width:${Math.min(100,100*c/t)}%"></div></div>`}
+        <div class="tiny">${ok?"Done":`${fmt(Math.min(c,t))} / ${fmt(t)}`} · ${g.reward} 🔘${rec?` · unlocks ${rec.icon}`:""}</div></div>`;
+    }).join("");
+  }
+  for(const c of S.decor.crafting){ const b=document.getElementById("ct_"+c.id); if(b) b.textContent="⏳ "+mins(c.end-Date.now()); }
+  document.getElementById("benchInfo").textContent=`Craft benches in use: ${S.decor.crafting.length} / ${craftBenches()}. Crafting keeps going while the game is closed.`;
+}
+
+// ============================================================
 // LOOP
 // ============================================================
 let last=performance.now();
@@ -477,10 +837,11 @@ function tick(now){
 document.getElementById("sewBtn").addEventListener("click",sew);
 document.addEventListener("keydown",e=>{ if(e.code==="Space" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); } });
 document.getElementById("prestigeBtn").onclick=askPrestige;
+document.getElementById("cashBtn").onclick=openCash;
 document.getElementById("prestigeYes").onclick=prestige;
 document.getElementById("prestigeNo").onclick=()=>document.getElementById("prestigePop").style.display="none";
 document.getElementById("offlineOk").onclick=()=>document.getElementById("offline").style.display="none";
-document.getElementById("resetBtn").onclick=()=>{ localStorage.removeItem(SAVE_KEY); S=freshState(); render(); };
+document.getElementById("resetBtn").onclick=()=>{ localStorage.removeItem(SAVE_KEY); S=freshState(); render(); renderMeta(true); };
 setInterval(save,5000);
 window.addEventListener("beforeunload",save);
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); else { load(); applyOffline(); last=performance.now(); } });
@@ -516,6 +877,7 @@ function gameSnapshot(){
     boutique: `#${S.boutiques} (${cityName()})`, rep: `${fmt(S.rep)} (${fmt(repSpendable())} unspent)`,
     skills: SKILLS.filter(k=>skill(k.id)).map(k=>`${k.name} ${skill(k.id)}`).join(", ") || "none",
     helpers, upgrades: ups,
+    meta: `${fmt(S.buttons)} buttons · goals ${GOALS.filter(g=>S.goalsDone[g.id]).length}/${GOALS.length} · shop: ${placedItems().map(d=>d.name).join(", ")||"empty"} · test purchases: ${Object.keys(S.cash).join(", ")||"none"}`,
     device: navigator.userAgent
   };
 }
@@ -524,7 +886,7 @@ function noteToText(n){
   return `[${n.type}] from ${n.name||"anonymous"} · ${new Date(n.time).toLocaleString()}\n${n.text}\n\n`+
     `Game state: played ${g.played} · coins ${g.coins} (${g.perSec}/sec) · pattern ${g.pattern} · total earned ${g.totalEarned}\n`+
     (g.boutique?`Boutique ${g.boutique} · reputation ${g.rep} · skills: ${g.skills}\n`:"")+
-    `Helpers: ${g.helpers}\nUpgrades: ${g.upgrades}\nDevice: ${g.device}`;
+    `Helpers: ${g.helpers}\nUpgrades: ${g.upgrades}\n`+(g.meta?`Meta: ${g.meta}\n`:"")+`Device: ${g.device}`;
 }
 let sending=false;
 async function sendUnsent(){
