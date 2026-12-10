@@ -1,4 +1,4 @@
-# Tailor Idle Game: Design Doc v0.1
+# Tailor Idle Game: Design Doc v0.2
 
 Dec 10, 2026 · @John
 
@@ -15,7 +15,7 @@ You grow a one-room alterations stall into a famous fashion house by taking orde
 1. **Cozy, not frantic.** No timers that punish you, no fail states. Offline progress is generous.
 2. **The shop grows where you can see it.** Every big upgrade changes the shop screen: a new machine, a new worker, a bigger window display.
 3. **Orders feel personal.** Customers have names, faces and small requests, so the loop reads as tailoring, not just a cookie clicker reskin.
-4. **Fair premium game.** One price, no ads, no energy, no paid boosts.
+4. **Fair premium game.** One price, no ads, no energy. A small optional shop sells cosmetics and conveniences; nothing paid is needed to reach any content (updated Dec 10: John wants a cash shop, see Monetization).
 
 **Target player (guess):** fans of cozy and idle games on Steam (the audience of games like *Melvor Idle*, *Unnamed Space Idle* and *Cozy Grove*), who play in short bursts and leave the game open on a second monitor.
 
@@ -110,6 +110,20 @@ Prestige is "opening a new boutique": you sell the current shop, start over in a
 
 **Cities as flavor:** each new boutique opens in a different city (Milan, London, Tokyo, Paris, New York) with its own palette, music and one rule twist, such as "wool pays double" in London. The twist keeps runs from feeling identical at low cost.
 
+## Goals, daily orders and shop decor
+
+Added Dec 10 at John's request, inspired by the feel of *Bobber & Brine* (a free idle fishing game John enjoys). We borrow the kinds of systems it uses, not its names, art or content: a second currency you only get by playing actively, a long list of goals, recipes and cosmetics you unlock, and trophies you show off. All of this is kept forever, across every boutique.
+
+**Buttons 🔘, the second currency.** Earned from daily orders, goals, and lucky finds while sewing by hand (3% chance per click, guess). Never earned from idle time, so active play has its own reward. Spent on crafting special items.
+
+**Daily orders.** Three small tasks a day, picked from a pool (sew 300 stitches by hand, sell N garments, earn N coins, hire 5 helpers, buy an upgrade, start a craft, find lucky buttons). Targets scale to the shop's current earnings. 5 to 8 🔘 each, plus 10 🔘 for finishing all three. New orders at local midnight. Later idea: a streak bonus, but with no penalty for missing a day (cozy pillar).
+
+**Goals (long-term).** 18 goals in the prototype, such as "Sell 1,000 garments", "Open a second boutique", "Put an item in every shop slot". Each pays 🔘 and many reveal a secret special item recipe. These map straight onto Steam achievements later.
+
+**Special items (shop decor).** The shop has five spots: window, wall, counter, floor and ceiling. You craft special items with 🔘 and a real-time wait (2 minutes to 2 hours, keeps going while the game is closed), then choose which one stands in each spot. Some items are real upgrades while on display (Dressed Mannequin +10% prices, Gramophone +15% helper speed, Grandfather Clock +2h time away, Crystal Chandelier, Golden Shears). Others are purely for looks (Flower Box, Shop Cat, Velvet Curtains, Neon OPEN sign). Because one spot holds one item, players choose between a bonus and a look they love. In the Godot build each item is one AI-drawn object placed in the shop scene, which fits pillar 2.
+
+**Unlockables.** Five simple decor recipes are known from the start; the rest are hidden as "Secret recipe" until a goal reveals them. Later: unlockable shop themes per city and skins for the sewing machine.
+
 ## Art style and audio
 
 The art is a flat, soft-shaded "cozy storybook" illustration style, chosen because it is the easiest style for AI image tools to produce consistently (decided). The shop is one side-view room, and every upgrade adds a new item to it.
@@ -134,7 +148,25 @@ The art is a flat, soft-shaded "cozy storybook" illustration style, chosen becau
 
 ## Monetization and Steam fit
 
-Sell it once at $6.99 (decided), with no microtransactions, ads or paid speed-ups. Steam reviewers punish pay-to-skip in premium idle games, and a fair price is part of the pitch.
+Sell it once at $6.99 (decided), plus a small optional in-game shop (decided Dec 10, John). No ads.
+
+**Cash shop (prototype has a fake one that charges nothing):**
+
+| Item | Price (guess) | Type |
+|---|---|---|
+| Moonlight Pass: shop earns its full rate while away (free players top out at 75%) | $2.99 | One-time unlock |
+| Second Craft Bench: craft two special items at once | $1.99 | One-time unlock |
+| Supporter Pack: a gilded sewing machine for the shop, looks only | $2.99 | Cosmetic / tip jar |
+| Pouch of Buttons (50 🔘) / Jar of Buttons (300 🔘) | $0.99 / $4.99 | Consumable |
+
+The Moonlight Pass is where John's "full-rate idle should be very hard or paywalled" idea lives: free players reach 25% to 75% offline rate through the Night Shift skill, and only the pass gives 100%.
+
+**Steam considerations:**
+
+- In-game purchases must go through Steam's microtransaction API so players pay from their Steam Wallet ([Steamworks docs](https://partner.steamgames.com/doc/features/microtransactions)). One-time unlocks can instead be sold as DLC, which is simpler to build and shows up on the store page as add-ons.
+- Paid games with in-game purchases get noticeably harsher reviews when the purchases feel like pay-to-progress. Cosmetic and tip-jar items are accepted well: one Steam researcher reported supporter packs bought by about 2.6% of players, with no backlash ([GamesRadar on supporter packs](https://www.gamesradar.com/games/that-is-an-usd11-000-gold-texture-steam-researcher-says-supporter-packs-make-a-lot-of-free-money-because-pc-gamers-love-to-spend-on-their-favorite-games/)).
+- Risk ranking, safest first: supporter pack and soundtrack, then one-time convenience unlocks (craft bench), then the Moonlight Pass (touches the core idle loop, so some reviewers will call it pay-to-win in a paid game), then button bundles (consumable currency in a paid game is the most likely to draw "greedy" reviews).
+- Recommendation (guess, John to decide): launch with the supporter pack, soundtrack and the one-time unlocks as DLC; hold off on button bundles, or price them so that playing a few days earns the same. Keep every goal, recipe and item reachable for free.
 
 **Steam costs:** a one-time $100 Steam Direct fee per game, recouped after $1,000 in sales, and Valve takes 30% of revenue ([Steam Direct fee explained](https://www.steampageanalyzer.com/blog/steam-direct-fee-explained)).
 
@@ -144,7 +176,7 @@ Sell it once at $6.99 (decided), with no microtransactions, ads or paid speed-up
 2. A free demo that covers the first shop and stops at the first prestige, timed for a Steam Next Fest.
 3. Launch at full price with a 10 to 15% launch discount.
 
-**After launch:** optional cosmetic or content DLC at $1.99 to $3.99, such as a new city with its own customers and fabrics, or a soundtrack. Free updates for balance and quality of life.
+**After launch:** more optional cosmetic or content DLC at $1.99 to $3.99, such as a new city with its own customers and fabrics, or a soundtrack. Free updates for balance and quality of life.
 
 **Steam features to support:** achievements (tied to milestones), cloud saves, Steam Deck controls, trading cards later if sales justify it. Godot talks to Steam through the free [GodotSteam](https://github.com/GodotSteam/GodotSteam) plugin.
 
@@ -180,3 +212,5 @@ Build in Godot 4 with GDScript: it is free, light, exports to Windows, Mac and L
 - [x] Price: $6.99
 - [x] Coding experience: none, so Claude writes the code
 - [x] GitHub repository: set up
+- [x] Cash shop: yes, wanted (Dec 10). Which items to actually sell at launch is still open; see Monetization
+- [ ] Should the Moonlight Pass (full idle rate) be paid, or a very late free unlock with a paid shortcut?

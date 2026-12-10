@@ -240,40 +240,51 @@
 // ============================================================
 const PATTERNS = [
   // stitches to finish one garment, sale price, cost to learn. Coins per stitch rises with each pattern.
-  {id:"hanky",   name:"Handkerchief",     stitches:4,    price:1,     learn:0},
-  {id:"scarf",   name:"Scarf",            stitches:20,   price:8,     learn:100},
-  {id:"shirt",   name:"Shirt",            stitches:60,   price:40,    learn:1500},
-  {id:"trousers",name:"Trousers",         stitches:200,  price:250,   learn:25000},
-  {id:"waist",   name:"Waistcoat",        stitches:600,  price:1500,  learn:400000},
-  {id:"suit",    name:"Three-piece Suit", stitches:2000, price:10000, learn:6e6},
-  {id:"gown",    name:"Ball Gown",        stitches:6000, price:60000, learn:1e8},
+  // v0.4 pacing: first boutique sale (1M) takes ~1.5h of active play, ~4h idle. See PACING below.
+  {id:"hanky",   name:"Handkerchief",     stitches:10,    price:1,     learn:0},
+  {id:"scarf",   name:"Scarf",            stitches:50,    price:8,     learn:400},
+  {id:"shirt",   name:"Shirt",            stitches:150,   price:40,    learn:25000},
+  {id:"trousers",name:"Trousers",         stitches:500,   price:250,   learn:1.6e6},
+  {id:"waist",   name:"Waistcoat",        stitches:1500,  price:1500,  learn:1e8},
+  {id:"suit",    name:"Three-piece Suit", stitches:5000,  price:10000, learn:6e9},
+  {id:"gown",    name:"Ball Gown",        stitches:15000, price:60000, learn:4e11},
 ];
 const HELPERS = [
   // stitches per second each, base cost; cost grows 15% per hire
   {id:"apprentice", name:"Apprentice",     sps:0.5,  cost:10,     desc:"Keen, slow, drops pins."},
-  {id:"seamstress", name:"Seamstress",     sps:4,    cost:120,    desc:"Steady hands, steady stitches."},
-  {id:"treadle",    name:"Treadle Machine",sps:20,   cost:1100,   desc:"Pedal-powered and noisy."},
-  {id:"tailor",     name:"Master Tailor",  sps:90,   cost:12000,  desc:"Measures twice, cuts once."},
-  {id:"electric",   name:"Electric Machine",sps:400, cost:130000, desc:"The future is humming."},
-  {id:"workshop",   name:"Back Workshop",  sps:2000, cost:1.4e6,  desc:"A whole room of workers."},
+  {id:"seamstress", name:"Seamstress",     sps:4,    cost:500,    desc:"Steady hands, steady stitches."},
+  {id:"treadle",    name:"Treadle Machine",sps:20,   cost:18000,  desc:"Pedal-powered and noisy."},
+  {id:"tailor",     name:"Master Tailor",  sps:90,   cost:750000, desc:"Measures twice, cuts once."},
+  {id:"electric",   name:"Electric Machine",sps:400, cost:3.3e7,  desc:"The future is humming."},
+  {id:"workshop",   name:"Back Workshop",  sps:2000, cost:1.4e9,  desc:"A whole room of workers."},
 ];
 const COST_GROWTH = 1.15;
 const UPGRADES = [
   // type: click = multiply stitches per click; helper = multiply one helper's output; price = multiply sale prices; clickPct = clicks also add % of auto sps
-  {id:"needle1", name:"Sharp Needle",    cost:50,     type:"click",  mult:2, desc:"Clicks sew 2× stitches."},
-  {id:"thimble", name:"Brass Thimble",   cost:500,    type:"click",  mult:2, desc:"Clicks sew 2× stitches again."},
-  {id:"appr2",   name:"Apprentice Aprons",cost:300,   type:"helper", target:"apprentice", mult:2, desc:"Apprentices sew 2× faster.", need:{apprentice:5}},
-  {id:"seam2",   name:"Good Scissors",   cost:2500,   type:"helper", target:"seamstress", mult:2, desc:"Seamstresses sew 2× faster.", need:{seamstress:5}},
-  {id:"sign",    name:"Painted Shop Sign",cost:4000,  type:"price",  mult:1.5, desc:"Garments sell for 1.5× more."},
-  {id:"tread2",  name:"Oiled Treadles",  cost:20000,  type:"helper", target:"treadle", mult:2, desc:"Treadle Machines 2× faster.", need:{treadle:5}},
-  {id:"focus",   name:"Tailor's Focus",  cost:30000,  type:"clickPct", pct:0.05, desc:"Each click also adds 5% of your auto stitches/sec."},
-  {id:"silk",    name:"Silk Thread",     cost:150000, type:"price",  mult:2, desc:"Garments sell for 2× more."},
-  {id:"tailor2", name:"Chalk & Tape",    cost:250000, type:"helper", target:"tailor", mult:2, desc:"Master Tailors 2× faster.", need:{tailor:5}},
-  {id:"window",  name:"Display Window",  cost:2e6,    type:"price",  mult:2, desc:"Garments sell for 2× more."},
-  {id:"elec2",   name:"Better Wiring",   cost:3e6,    type:"helper", target:"electric", mult:2, desc:"Electric Machines 2× faster.", need:{electric:5}},
+  {id:"needle1", name:"Sharp Needle",    cost:400,    type:"click",  mult:2, desc:"Clicks sew 2× stitches."},
+  {id:"appr2",   name:"Apprentice Aprons",cost:2400,  type:"helper", target:"apprentice", mult:2, desc:"Apprentices sew 2× faster.", need:{apprentice:5}},
+  {id:"thimble", name:"Brass Thimble",   cost:4000,   type:"click",  mult:2, desc:"Clicks sew 2× stitches again."},
+  {id:"focus",   name:"Tailor's Focus",  cost:16000,  type:"clickPct", pct:0.1, desc:"Each click adds another 10% of your staff's stitches/sec."},
+  {id:"seam2",   name:"Good Scissors",   cost:20000,  type:"helper", target:"seamstress", mult:2, desc:"Seamstresses sew 2× faster.", need:{seamstress:5}},
+  {id:"sign",    name:"Painted Shop Sign",cost:32000, type:"price",  mult:1.5, desc:"Garments sell for 1.5× more."},
+  {id:"tread2",  name:"Oiled Treadles",  cost:160000, type:"helper", target:"treadle", mult:2, desc:"Treadle Machines 2× faster.", need:{treadle:5}},
+  {id:"rhythm",  name:"Steady Rhythm",   cost:400000, type:"clickPct", pct:0.1, desc:"Each click adds another 10% of your staff's stitches/sec."},
+  {id:"silk",    name:"Silk Thread",     cost:1.2e6,  type:"price",  mult:2, desc:"Garments sell for 2× more."},
+  {id:"tailor2", name:"Chalk & Tape",    cost:2e6,    type:"helper", target:"tailor", mult:2, desc:"Master Tailors 2× faster.", need:{tailor:5}},
+  {id:"flying",  name:"Flying Needle",   cost:8e6,    type:"clickPct", pct:0.1, desc:"Each click adds another 10% of your staff's stitches/sec."},
+  {id:"window",  name:"Display Window",  cost:1.6e7,  type:"price",  mult:2, desc:"Garments sell for 2× more."},
+  {id:"elec2",   name:"Better Wiring",   cost:2.4e7,  type:"helper", target:"electric", mult:2, desc:"Electric Machines 2× faster.", need:{electric:5}},
+  {id:"touch",   name:"Master's Touch",  cost:1.6e8,  type:"clickPct", pct:0.1, desc:"Each click adds another 10% of your staff's stitches/sec."},
 ];
+// PACING (v0.4, measured with a bot that plays this file, buying the best-value item each time):
+//   active (5 clicks/sec, buys at once):     1M coins in ~1.5h
+//   idle, game open, buys every 1-10 min:     1M coins in ~4-5h   -> active is ~3x faster
+// Active stays ahead all run because every click also adds a share of the staff's
+// stitches/sec (CLICK_SHARE_BASE, raised by the clickPct upgrades).
+const CLICK_SHARE_BASE = 0.3;  // each click adds 30% of one second of staff work
 const OFFLINE_CAP_HOURS = 8;   // base max AFK time; Trusted Foreman raises it toward 24h
-const OFFLINE_RATE = 1;        // design doc: the shop earns its full idle rate while closed, up to the cap
+const OFFLINE_RATE = 0.25;     // while the game is closed the shop earns 25% of its live rate.
+                               // Night Shift skill raises it (max 75%); full rate is meant to be rare/paid (see offlineRate)
 
 // ---------- PRESTIGE, layer 1: "New Boutique" ----------
 // Sell the shop, start over in a new city, keep Reputation.
@@ -291,6 +302,7 @@ const SKILLS = [
   {id:"guild",    name:"Apprentice Guild", cost:2,  growth:2,   max:10, desc:l=>`Start each boutique with 3 apprentices per level. Now ${3*l}.`},
   {id:"regulars", name:"Loyal Regulars",   cost:2,  growth:3,   max:8,  desc:l=>`Start each boutique with coins. Now ${l?fmt(startCoins(l)):"0"}.`},
   {id:"foreman",  name:"Trusted Foreman",  cost:4,  growth:2,   max:4,  desc:l=>`Max time away +4h per level (up to 24h). Now ${OFFLINE_CAP_HOURS+4*l}h.`},
+  {id:"night",    name:"Night Shift",      cost:10, growth:2.5, max:5,  desc:l=>`Earn +10% more while away per level (25% to 75%). Now ${Math.round(100*baseOfflineRate())}%.`},
   {id:"book",     name:"Pattern Book",     cost:20, growth:1,   max:1,  desc:l=>l?"You keep learned patterns in new boutiques.":"Keep the patterns you learned when you open a new boutique."},
 ];
 function startCoins(l){ return l ? 100*Math.pow(10,l-1) : 0; }
@@ -323,15 +335,17 @@ function repSpendable(){ return S.rep - S.repSpent; }
 function repFor(lifetime){ return Math.floor(REP_SCALE*Math.sqrt(lifetime/1e6)); }
 function pendingRep(){ return Math.max(0, repFor(S.lifetimeEarned) - S.rep); }
 function canPrestige(){ return S.totalEarned>=PRESTIGE_UNLOCK && pendingRep()>0; }
+// Share of the live rate earned while the game is closed. Free sources stop at 75%;
+// only the paid Moonlight Pass (cash shop) gives the full rate.
+function baseOfflineRate(){ return Math.min(0.75, OFFLINE_RATE + 0.1*skill("night")); }
+function offlineRate(){ return hasCash("nightshift") ? 1 : baseOfflineRate(); }
 function offlineCapHours(){ return OFFLINE_CAP_HOURS + 4*skill("foreman") + decorAway(); }
-function baseOfflineRate(){ return OFFLINE_RATE; }
-function offlineRate(){ return hasCash("nightshift") ? 1 : baseOfflineRate(); } // Moonlight Pass (cash shop) = full rate
 function cityName(){ return CITIES[(S.boutiques-1)%CITIES.length]; }
 function helperCost(h){ return Math.ceil(h.cost * Math.pow(COST_GROWTH, S.helpers[h.id]||0)); }
 function helperMult(id){ let m=1; for(const u of UPGRADES) if(S.upgrades[u.id]&&u.type==="helper"&&u.target===id) m*=u.mult; return m*decorMult("helper"); }
 function autoSps(){ let t=0; for(const h of HELPERS) t+=(S.helpers[h.id]||0)*h.sps*helperMult(h.id); return t; }
 function clickStitches(){
-  let c=Math.pow(2,skill("fingers")), pct=0;
+  let c=Math.pow(2,skill("fingers")), pct=CLICK_SHARE_BASE;
   for(const u of UPGRADES) if(S.upgrades[u.id]){ if(u.type==="click") c*=u.mult; if(u.type==="clickPct") pct+=u.pct; }
   return c*decorMult("click") + autoSps()*pct;
 }
@@ -521,7 +535,7 @@ function render(){
     else { b.textContent="Buy "+fmt(u.cost); b.disabled=S.coins<u.cost; }
   }
   document.getElementById("stats").innerHTML=`<br>Garments sold: ${fmt(S.totalGarments)}<br>Earned in this boutique: ${fmt(S.totalEarned)}`+
-    (S.boutiques>1?`<br>Earned in all boutiques: ${fmt(S.lifetimeEarned)}`:"")+`<br>Clicks: ${fmt(S.clicks)}<br>Max time away: ${offlineCapHours()}h`;
+    (S.boutiques>1?`<br>Earned in all boutiques: ${fmt(S.lifetimeEarned)}`:"")+`<br>Clicks: ${fmt(S.clicks)}<br>While away: earns ${Math.round(100*offlineRate())}% for up to ${offlineCapHours()}h`;
   renderPrestige();
   const t=performance.now(); if(t-lastMeta>250){ lastMeta=t; renderMeta(); }
 }
@@ -768,12 +782,14 @@ function toast(html){
 function mins(ms){ const s=Math.max(0,Math.ceil(ms/1000)); const m=Math.floor(s/60); return m>=60?`${Math.floor(m/60)}h ${m%60}m`:m?`${m}m ${s%60}s`:`${s}s`; }
 
 // ---------- render ----------
-let metaSig="";
+let metaSig="", dailySig="";
 function renderMeta(force){
   rollDaily(); finishCrafts(); checkGoals();
   document.getElementById("buttons").textContent=`${fmt(S.buttons)} 🔘`;
   // daily orders
   const dl=document.getElementById("daily");
+  const dsig=JSON.stringify([S.daily.list.map(q=>[Math.floor(q.progress),q.claimed]),S.decor.placed]);
+  if(force||dsig!==dailySig){ dailySig=dsig;
   dl.innerHTML = S.daily.list.map((q,i)=>{
     const def=DAILY_POOL.find(x=>x.id===q.id), done=q.progress>=q.target;
     return `<div class="row ${q.claimed?"locked":""}"><div class="info"><div class="name">${def.text(q.target)}</div>
@@ -793,6 +809,7 @@ function renderMeta(force){
   if(decorMult("click")>1) bonuses.push(`+${Math.round((decorMult("click")-1)*100)}% clicks`);
   if(decorAway()) bonuses.push(`+${decorAway()}h time away`);
   document.getElementById("decorBonus").textContent = bonuses.length?"Shop bonuses: "+bonuses.join(", "):"Click a spot to choose what goes there. Some items give real bonuses, others are just for looks.";
+  }
   // recipes (rebuild only when something changes, but always refresh timers)
   const sig=JSON.stringify([S.buttons,S.decor.owned,S.goalsDone,S.decor.crafting.length,S.cash]);
   if(force||sig!==metaSig){
